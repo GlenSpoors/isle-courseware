@@ -1,0 +1,14 @@
+{
+    "name": "html-to-text",
+    "version": "9.0.5-stub.1",
+    "description": "Stand-in for html-to-text, which @react-email/render loads for plain-text emails. Isle Courseware never makes those, and the real one brings in domutils (two open advisories).",
+    "private": true,
+    "license": "MIT",
+    "main": "./index.cjs",
+    "exports": {
+        ".": {
+            "import": "./index.mjs",
+            "require": "./index.cjs"
+        }
+    }
+}

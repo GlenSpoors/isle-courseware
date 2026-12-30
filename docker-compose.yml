@@ -1,0 +1,69 @@
+# For trying Isle Courseware on your own computer: see README.md. Everything is offered to this computer only (127.0.0.1).
+name: isle-courseware
+services:
+  app:
+    build:
+      context: .
+      dockerfile: services/app/Dockerfile
+      args: { SOURCE_VERSION: "${SOURCE_VERSION:-}", SOURCE_URL: "${SOURCE_URL:-}" }
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT:-80} # the same inside and outside: the app also opens its own address
+      AUTH_SECRET: ${AUTH_SECRET:?fill in .env}
+      BETTER_AUTH_URL: ${SITE_URL}
+      DB_CONNECTION_STRING: mongodb://root:${MONGO_PASSWORD:?fill in .env}@mongo/courselit?authSource=admin
+      DB_TRANSACTIONS: "false"
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL}
+      CACHE_DIR: /tmp
+      MEDIALIT_SERVER: ${MEDIALIT_SERVER}
+      MEDIALIT_APIKEY: ${MEDIALIT_APIKEY}
+      QUEUE_SERVER: http://queue
+      COURSELIT_JWT_SECRET: ${COURSELIT_JWT_SECRET:?fill in .env}
+      PIXEL_SIGNING_SECRET: ${PIXEL_SIGNING_SECRET:?fill in .env}
+      BUSINESS_TIME_ZONE: ${BUSINESS_TIME_ZONE:-UTC}
+      DATA_NAME: ${DATA_NAME:-isle}
+      OUTSIDE_FETCH_PRIVATE: ${OUTSIDE_FETCH_PRIVATE:-}
+      OUTSIDE_HOSTS: ${OUTSIDE_HOSTS:-}
+      FINISH_PROGRAM: ${FINISH_PROGRAM:-}
+      FINISH_KEY: ${FINISH_KEY:-}
+    ports: ["127.0.0.1:${PORT:-80}:${PORT:-80}"]
+    depends_on: [mongo, queue]
+    restart: on-failure
+  queue:
+    build: { context: ., dockerfile: services/queue/Dockerfile }
+    environment:
+      NODE_ENV: production
+      DB_CONNECTION_STRING: mongodb://root:${MONGO_PASSWORD}@mongo/courselit?authSource=admin
+      EMAIL_HOST: ${EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT}
+      EMAIL_USER: ${EMAIL_USER}
+      EMAIL_PASS: ${EMAIL_PASS}
+      EMAIL_FROM: ${EMAIL_FROM}
+      COURSELIT_JWT_SECRET: ${COURSELIT_JWT_SECRET}
+      PIXEL_SIGNING_SECRET: ${PIXEL_SIGNING_SECRET}
+      BUSINESS_TIME_ZONE: ${BUSINESS_TIME_ZONE:-UTC}
+      DATA_NAME: ${DATA_NAME:-isle}
+      REDIS_HOST: redis
+      DOMAIN: localhost
+      PROTOCOL: http
+    depends_on: [redis, mongo]
+    restart: on-failure
+  redis:
+    image: redis
+    restart: on-failure
+  mongo:
+    image: mongo
+    environment: { MONGO_INITDB_ROOT_USERNAME: root, MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD}" }
+    volumes: [mongo-data:/data/db]
+    restart: on-failure
+  mailpit:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:${MAIL_PORT:-8025}:8025"]
+    restart: on-failure
+volumes:
+  mongo-data:

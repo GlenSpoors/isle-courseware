@@ -1,0 +1,264 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 0 0% 100%;
+        --foreground: 222.2 84% 4.9%;
+        --card: 0 0% 100%;
+        --card-foreground: 222.2 84% 4.9%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222.2 84% 4.9%;
+        --primary: 222.2 47.4% 11.2%;
+        --primary-foreground: 210 40% 98%;
+        --secondary: 210 40% 96.1%;
+        --secondary-foreground: 222.2 47.4% 11.2%;
+        --muted: 210 40% 96.1%;
+        --muted-foreground: 215.4 16.3% 46.9%;
+        --accent: 210 40% 96.1%;
+        --accent-foreground: 222.2 47.4% 11.2%;
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 214.3 31.8% 91.4%;
+        --input: 214.3 31.8% 91.4%;
+        --ring: 222.2 84% 4.9%;
+        --chart-1: 12 76% 61%;
+        --chart-2: 173 58% 39%;
+        --chart-3: 197 37% 24%;
+        --chart-4: 43 74% 66%;
+        --chart-5: 27 87% 67%;
+        --radius: 0.5rem;
+        --sidebar-background: 0 0% 98%;
+        --sidebar-foreground: 240 5.3% 26.1%;
+        --sidebar-primary: 240 5.9% 10%;
+        --sidebar-primary-foreground: 0 0% 98%;
+        --sidebar-accent: 240 4.8% 95.9%;
+        --sidebar-accent-foreground: 240 5.9% 10%;
+        --sidebar-border: 220 13% 91%;
+        --sidebar-ring: 217.2 91.2% 59.8%;
+    }
+    .dark {
+        --background: 222.2 84% 4.9%;
+        --foreground: 210 40% 98%;
+        --card: 222.2 84% 4.9%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222.2 84% 4.9%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 210 40% 98%;
+        --primary-foreground: 222.2 47.4% 11.2%;
+        --secondary: 217.2 32.6% 17.5%;
+        --secondary-foreground: 210 40% 98%;
+        --muted: 217.2 32.6% 17.5%;
+        --muted-foreground: 215 20.2% 65.1%;
+        --accent: 217.2 32.6% 17.5%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 62.8% 30.6%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 217.2 32.6% 17.5%;
+        --input: 217.2 32.6% 17.5%;
+        --ring: 212.7 26.8% 83.9%;
+        --chart-1: 220 70% 50%;
+        --chart-2: 160 60% 45%;
+        --chart-3: 30 80% 55%;
+        --chart-4: 280 65% 60%;
+        --chart-5: 340 75% 55%;
+        --sidebar-background: 240 5.9% 10%;
+        --sidebar-foreground: 240 4.8% 95.9%;
+        --sidebar-primary: 224.3 76.3% 48%;
+        --sidebar-primary-foreground: 0 0% 100%;
+        --sidebar-accent: 240 3.7% 15.9%;
+        --sidebar-accent-foreground: 240 4.8% 95.9%;
+        --sidebar-border: 240 3.7% 15.9%;
+        --sidebar-ring: 217.2 91.2% 59.8%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* Video protection styles - works without JavaScript */
+/* As on the Example Media website: room for the scrollbar is always kept, so the header sits in the same place on
+   every page. The second rule stops pop-up menus adding that room a second time while they lock scrolling. */
+html {
+    scrollbar-gutter: stable;
+}
+html body[data-scroll-locked] {
+    margin-right: 0 !important;
+}
+
+@layer utilities {
+    video {
+        /* Disable right-click context menu */
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        /* Disable drag and drop */
+        -webkit-user-drag: none;
+        -khtml-user-drag: none;
+        -moz-user-drag: none;
+        -o-user-drag: none;
+        user-drag: none;
+        /* Disable highlighting */
+        -webkit-tap-highlight-color: transparent;
+        /* Disable outline */
+        outline: none;
+    }
+
+    audio {
+        /* Same protection for audio elements */
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -khtml-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        -khtml-user-drag: none;
+        -moz-user-drag: none;
+        -o-user-drag: none;
+        user-drag: none;
+        -webkit-tap-highlight-color: transparent;
+        outline: none;
+    }
+}
+
+/* Per-lesson text style (see ui-lib/lesson-style.ts). Only applied where the author set a value. */
+[data-lesson-font-size] :is(p, li, td, th, blockquote) {
+    font-size: var(--lesson-font-size) !important;
+}
+[data-lesson-line-height] :is(p, li, td, th, blockquote) {
+    line-height: var(--lesson-line-height) !important;
+}
+[data-lesson-font-family] :is(p, li, td, th, blockquote, h1, h2, h3, h4) {
+    font-family: var(--lesson-font-family) !important;
+}
+
+/* Dropdowns are always black on white, so none can end up unreadable under a theme. */
+select,
+select option,
+select optgroup {
+    background-color: #fff;
+    color: #000;
+}
+
+/* Theme spacing (Themes -> Spacing sets --space-scale; 1 = the usual). Tightens the gaps between
+   sections, titles and content inside pages, and does nothing at 1. Anything with a responsive
+   version of the same spacing (md:mb-0 …) is left alone so layouts that rely on it keep working. */
+main .space-y-2:not([class*="sm:space-y-"]):not([class*="md:space-y-"]):not([class*="lg:space-y-"]):not([class*="xl:space-y-"]) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(0.5rem * var(--space-scale, 1));
+}
+main .space-y-3:not([class*="sm:space-y-"]):not([class*="md:space-y-"]):not([class*="lg:space-y-"]):not([class*="xl:space-y-"]) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(0.75rem * var(--space-scale, 1));
+}
+main .space-y-4:not([class*="sm:space-y-"]):not([class*="md:space-y-"]):not([class*="lg:space-y-"]):not([class*="xl:space-y-"]) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(1rem * var(--space-scale, 1));
+}
+main .space-y-6:not([class*="sm:space-y-"]):not([class*="md:space-y-"]):not([class*="lg:space-y-"]):not([class*="xl:space-y-"]) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(1.5rem * var(--space-scale, 1));
+}
+main .space-y-8:not([class*="sm:space-y-"]):not([class*="md:space-y-"]):not([class*="lg:space-y-"]):not([class*="xl:space-y-"]) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(2rem * var(--space-scale, 1));
+}
+main .mb-3:not([class*="sm:mb-"]):not([class*="md:mb-"]):not([class*="lg:mb-"]):not([class*="xl:mb-"]) {
+    margin-bottom: calc(0.75rem * var(--space-scale, 1));
+}
+main .mb-4:not([class*="sm:mb-"]):not([class*="md:mb-"]):not([class*="lg:mb-"]):not([class*="xl:mb-"]) {
+    margin-bottom: calc(1rem * var(--space-scale, 1));
+}
+main .mb-6:not([class*="sm:mb-"]):not([class*="md:mb-"]):not([class*="lg:mb-"]):not([class*="xl:mb-"]) {
+    margin-bottom: calc(1.5rem * var(--space-scale, 1));
+}
+main .mb-8:not([class*="sm:mb-"]):not([class*="md:mb-"]):not([class*="lg:mb-"]):not([class*="xl:mb-"]) {
+    margin-bottom: calc(2rem * var(--space-scale, 1));
+}
+main .mb-12:not([class*="sm:mb-"]):not([class*="md:mb-"]):not([class*="lg:mb-"]):not([class*="xl:mb-"]) {
+    margin-bottom: calc(3rem * var(--space-scale, 1));
+}
+main .mt-3:not([class*="sm:mt-"]):not([class*="md:mt-"]):not([class*="lg:mt-"]):not([class*="xl:mt-"]) {
+    margin-top: calc(0.75rem * var(--space-scale, 1));
+}
+main .mt-4:not([class*="sm:mt-"]):not([class*="md:mt-"]):not([class*="lg:mt-"]):not([class*="xl:mt-"]) {
+    margin-top: calc(1rem * var(--space-scale, 1));
+}
+main .mt-6:not([class*="sm:mt-"]):not([class*="md:mt-"]):not([class*="lg:mt-"]):not([class*="xl:mt-"]) {
+    margin-top: calc(1.5rem * var(--space-scale, 1));
+}
+main .mt-8:not([class*="sm:mt-"]):not([class*="md:mt-"]):not([class*="lg:mt-"]):not([class*="xl:mt-"]) {
+    margin-top: calc(2rem * var(--space-scale, 1));
+}
+main .mt-12:not([class*="sm:mt-"]):not([class*="md:mt-"]):not([class*="lg:mt-"]):not([class*="xl:mt-"]) {
+    margin-top: calc(3rem * var(--space-scale, 1));
+}
+main .py-4:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(1rem * var(--space-scale, 1));
+    padding-bottom: calc(1rem * var(--space-scale, 1));
+}
+main .py-6:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(1.5rem * var(--space-scale, 1));
+    padding-bottom: calc(1.5rem * var(--space-scale, 1));
+}
+main .py-8:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(2rem * var(--space-scale, 1));
+    padding-bottom: calc(2rem * var(--space-scale, 1));
+}
+main .py-12:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(3rem * var(--space-scale, 1));
+    padding-bottom: calc(3rem * var(--space-scale, 1));
+}
+main .py-10:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(2.5rem * var(--space-scale, 1));
+    padding-bottom: calc(2.5rem * var(--space-scale, 1));
+}
+main .py-16:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(4rem * var(--space-scale, 1));
+    padding-bottom: calc(4rem * var(--space-scale, 1));
+}
+main .py-20:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(5rem * var(--space-scale, 1));
+    padding-bottom: calc(5rem * var(--space-scale, 1));
+}
+main .py-24:not([class*="sm:py-"]):not([class*="md:py-"]):not([class*="lg:py-"]):not([class*="xl:py-"]) {
+    padding-top: calc(6rem * var(--space-scale, 1));
+    padding-bottom: calc(6rem * var(--space-scale, 1));
+}
+
+/* Delete / Remove buttons are red on every dashboard page (marked by components/admin/unsaved-changes.tsx). */
+button[data-danger]:not(:disabled) {
+    background-color: #b91c1c !important;
+    color: #fff !important;
+    border-color: #b91c1c !important;
+}
+button[data-danger]:not(:disabled):hover {
+    background-color: #991b1b !important;
+}
+[role="menuitem"][data-danger] {
+    color: #b91c1c !important;
+}
+
+/* On touch screens, form boxes use 16px letters: an iPhone zooms the whole page into anything smaller. */
+@media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+    /* Tick boxes big enough to hit with a finger (the hidden ones some controls keep are left alone). */
+    input[type="checkbox"]:not([aria-hidden="true"], .sr-only),
+    input[type="radio"]:not([aria-hidden="true"], .sr-only) {
+        min-width: 24px;
+        min-height: 24px;
+    }
+    summary {
+        min-height: 24px;
+    }
+}
