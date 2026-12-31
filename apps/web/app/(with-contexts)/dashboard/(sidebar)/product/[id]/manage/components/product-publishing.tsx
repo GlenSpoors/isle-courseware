@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isMedia } from "@/lib/product-kinds";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -128,7 +129,7 @@ export default function ProductPublishing({ product }: ProductPublishingProps) {
                             Published
                         </Label>
                         <p className="text-sm text-muted-foreground">
-                            Make this course available to students
+                            {isMedia(product ?? {}) ? "Show this to people" : "Make this course available to students"}
                         </p>
                     </div>
                     <Switch

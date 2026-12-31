@@ -1,3 +1,4 @@
+import { productPath } from "@courselit/utils";
 import { ProgressBar } from "./progress-bar";
 import type { ContentItem } from "./content";
 import {
@@ -9,7 +10,7 @@ import {
 import { Constants } from "@courselit/common-models";
 import { BadgeCheck, Download } from "lucide-react";
 import { BookOpen } from "lucide-react";
-import { isResource, kindLabel, kindOf } from "@/lib/product-kinds";
+import { isMedia, kindLabel, kindOf } from "@/lib/product-kinds";
 import { Badge } from "@components/ui/badge";
 
 interface ContentCardProps {
@@ -31,7 +32,7 @@ export function MyContentCard({ item }: ContentCardProps) {
                     ? entity.elsewhere[0].url
                     : entityType.toLowerCase() ===
                 Constants.MembershipEntityType.COURSE
-                    ? `/course/${item.entity.slug}/${item.entity.id}`
+                    ? productPath(item.entity as any)
                     : `/dashboard/community/${item.entity.id}`
             }
         >
@@ -73,7 +74,7 @@ export function MyContentCard({ item }: ContentCardProps) {
                 )}
                 {entityType.toLowerCase() === Constants.CourseType.COURSE &&
                 entity.type === Constants.CourseType.COURSE &&
-                !isResource(entity) &&
+                !isMedia(entity) &&
                 entity.totalLessons ? (
                     <div className="space-y-2 mt-4">
                         <ProgressBar value={progress} />

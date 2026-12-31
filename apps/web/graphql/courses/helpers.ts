@@ -26,7 +26,7 @@ export const validateCourse = async (
 
     if (
         courseData.type === Constants.CourseType.COURSE ||
-        courseData.type === Constants.CourseType.DOWNLOAD
+        courseData.type === Constants.CourseType.MEDIA
     ) {
         if (courseData.published) {
             const existingPaymentPlans = await getPlans({
@@ -40,7 +40,7 @@ export const validateCourse = async (
         }
 
         if (
-            courseData.type === Constants.CourseType.DOWNLOAD &&
+            courseData.kind === Constants.ProductKind.DOWNLOAD &&
             courseData.leadMagnet
         ) {
             const paymentPlans = await getPlans({
@@ -125,7 +125,7 @@ export const setupCourse = async ({
     ctx,
 }: {
     title: string;
-    type: "course" | "download";
+    type: "course" | "media";
     kind?: string;
     ctx: GQLContext;
 }) => {
@@ -167,7 +167,7 @@ export const setupCourse = async ({
         ctx,
     });
     page.entityId = course.courseId;
-    page.layout = getInitialLayout(type);
+    page.layout = getInitialLayout(kind);
     await page.save();
 
     return course;
@@ -201,7 +201,7 @@ export const setupBlog = async ({
     }
 };
 
-const getInitialLayout = (type: "course" | "download") => {
+const getInitialLayout = (kind?: string) => {
     const layout: Record<string, any>[] = [
         {
             name: "header",
@@ -214,13 +214,13 @@ const getInitialLayout = (type: "course" | "download") => {
             settings: { verticalPadding: "py-1" },
         },
     ];
-    if (type === Constants.CourseType.COURSE) {
+    if (kind !== Constants.ProductKind.DOWNLOAD) {
         layout.push({
             name: "content",
             settings: {
                 title: "Content",
                 headerAlignment: "center",
-                // Modules start open so students see what is inside.
+                // Sections start open so people see what is inside.
                 openByDefault: true,
                 verticalPadding: "py-2",
             },

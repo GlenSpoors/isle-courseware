@@ -67,7 +67,7 @@ export default function FindCopy() {
             <p className="text-sm text-muted-foreground">
                 A PDF, e-book, picture, sound or video you found, a picture of one whole page (crop it
                 to the page&apos;s edges), words copied from an e-book or a
-                lesson, or the code itself. A busy page, such as a painting, may need the same
+                written page, or the code itself. A busy page, such as a painting, may need the same
                 page from your own unmarked file too. What you give is looked at
                 and not kept.
             </p>
@@ -135,7 +135,7 @@ export default function FindCopy() {
                                         {m.copy.orderNo ? `, order ${m.copy.orderNo}` : ", free"}
                                     </p>
                                     <p>
-                                        {m.copy.item} ({m.copy.file || "lesson words"})
+                                        {m.copy.item} ({m.copy.file || "written page"})
                                     </p>
                                     <p className="text-muted-foreground">
                                         First given {when(m.copy.at)}

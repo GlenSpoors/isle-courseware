@@ -96,7 +96,7 @@ export default function PricingPlansPage() {
     const [busy, setBusy] = useState(false);
     const [brandFilter, setBrandFilter] = useState("");
     const [productFilter, setProductFilter] = useState("");
-    const { products } = useProducts(1, 100, ["COURSE", "DOWNLOAD"]);
+    const { products } = useProducts(1, 100, ["COURSE", "MEDIA"]);
 
     const run = useCallback(
         async (query: string, variables: Record<string, unknown> = {}) =>

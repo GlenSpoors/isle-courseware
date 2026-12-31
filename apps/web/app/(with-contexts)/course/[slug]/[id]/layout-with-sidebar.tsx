@@ -1,9 +1,10 @@
 "use client";
 
+import { productPath } from "@courselit/utils";
 import {
     PRODUCT_KINDS,
     configFor,
-    isResource,
+    isMedia,
     kindOf,
 } from "@/lib/product-kinds";
 import React, { ReactNode, useContext, useEffect, useRef, useState } from "react";
@@ -146,7 +147,7 @@ export default function ProductPage({
     const viewerSessionParams = getCourseViewerSessionParams(searchParams);
     const exitPath = viewerSessionParams.returnTo
         ? getCourseViewerReturnPath(viewerSessionParams.returnTo)
-        : isResource(product)
+        : isMedia(product)
           ? "/dashboard/my-content/media"
           : "/dashboard/my-content/courses";
     const isDiscussionOpen = searchParams?.get("discussion") === "open";
@@ -155,6 +156,7 @@ export default function ProductPage({
     // Academic policy pages: a link shows only if the course has them switched on.
     const [hasPolicies, setHasPolicies] = useState(false);
     useEffect(() => {
+        if (isMedia(product)) return;
         let cancelled = false;
         new FetchBuilder()
             .setUrl(`${address.backend}/api/graph`)
@@ -180,7 +182,7 @@ export default function ProductPage({
 
     const pathSegments = pathname.split("/").filter(Boolean);
     const isLessonPage =
-        pathSegments.length === 4 && pathSegments[0] === "course";
+        pathSegments.length === 4 && ["course", "media"].includes(pathSegments[0]);
     const isActualLessonPage =
         isLessonPage &&
         pathSegments[3] !== "discussions" &&
@@ -412,8 +414,8 @@ export function AppSidebar({
     const siteinfo = useContext(SiteInfoContext);
     const pathname = usePathname();
     const address = useContext(AddressContext);
-    const resource = isResource(course);
-    // For a resource (album, book, software…) the menu is the member's library.
+    const resource = isMedia(course);
+    // For media (album, book, software…) the menu is the member's library.
     const [library, setLibrary] = useState<any[]>([]);
     useEffect(() => {
         if (!resource || !profile?.userId) return;
@@ -436,7 +438,7 @@ export function AppSidebar({
     }, [resource, address.backend, profile?.userId]);
     const aboutOpen = useSearchParams()?.get("about") === "1";
     const sideBarItems = resource
-        ? generateResourceSideBarItems(
+        ? generateMediaSideBarItems(
               course,
               library,
               pathname,
@@ -701,11 +703,11 @@ interface SidebarItem {
 }
 
 /**
- * The menu for a resource (album, book, game, software…): no "About" page or course
+ * The menu for media (album, book, game, software…): no "About" page or course
  * sections. If the product has several items they are listed first, then everything
  * else the member owns, grouped by kind, so the menu doubles as the library.
  */
-export function generateResourceSideBarItems(
+export function generateMediaSideBarItems(
     course: CourseFrontend,
     library: { entityType: string; entity: any }[],
     pathname: string,
@@ -720,7 +722,7 @@ export function generateResourceSideBarItems(
         ? undefined
         : configFor(kindOf(course));
     if (about) {
-        const href = `/course/${course.slug}/${course.courseId}`;
+        const href = productPath(course);
         items.push({
             title: about.aboutLabel,
             href: appendCourseViewerSessionParamsToHref(
@@ -738,7 +740,7 @@ export function generateResourceSideBarItems(
             href: "#",
             isActive: true,
             items: lessons.map((lesson) => {
-                const href = `/course/${course.slug}/${course.courseId}/${lesson.lessonId}`;
+                const href = productPath(course, lesson.lessonId);
                 return {
                     title: lesson.title,
                     href: appendCourseViewerSessionParamsToHref(
@@ -753,7 +755,7 @@ export function generateResourceSideBarItems(
     }
 
     if (lessons.length === 1 && !isAlbum) {
-        const href = `/course/${course.slug}/${course.courseId}/${lessons[0].lessonId}`;
+        const href = productPath(course, lessons[0].lessonId);
         items.push({
             title: course.title,
             href: appendCourseViewerSessionParamsToHref(
@@ -768,7 +770,7 @@ export function generateResourceSideBarItems(
     const owned = library.filter(
         (item) =>
             String(item.entityType).toLowerCase() === "course" &&
-            isResource(item.entity) &&
+            isMedia(item.entity) &&
             item.entity.id !== course.courseId,
     );
     for (const kind of PRODUCT_KINDS) {
@@ -782,7 +784,7 @@ export function generateResourceSideBarItems(
             href: "#",
             items: ofKind.map((item) => ({
                 title: item.entity.title,
-                href: `/course/${item.entity.slug}/${item.entity.id}`,
+                href: productPath(item.entity),
                 leadingIcon: kindIcon(kind.value),
             })),
         });
@@ -792,9 +794,9 @@ export function generateResourceSideBarItems(
         // After "About this album", so no line comes between About and the album itself.
         items.splice(about ? 1 : 0, 0, {
             title: course.title,
-            href: `/course/${course.slug}/${course.courseId}`,
+            href: productPath(course),
             isActive:
-                pathname === `/course/${course.slug}/${course.courseId}` &&
+                pathname === productPath(course) &&
                 !(about && aboutOpen),
             icon: kindIcon(kindOf(course)),
         });
@@ -824,11 +826,11 @@ export function generateSideBarItems(
         {
             title: SIDEBAR_TEXT_COURSE_ABOUT,
             href: appendCourseViewerSessionParamsToHref(
-                `/course/${course.slug}/${course.courseId}`,
+                productPath(course),
                 viewerSessionParams,
             ),
             icon: <BookOpen className="h-4 w-4 shrink-0" />,
-            isActive: pathname === `/course/${course.slug}/${course.courseId}`,
+            isActive: pathname === productPath(course),
         },
     ];
 
@@ -873,12 +875,12 @@ export function generateSideBarItems(
         for (const lesson of group.lessons) {
             const isActive =
                 pathname ===
-                `/course/${course.slug}/${course.courseId}/${lesson.lessonId}`;
+                productPath(course, lesson.lessonId);
             if (isActive) {
                 groupItem.isActive = true;
             }
             let lessonStatusIcon: ReactNode;
-            if (!isPreview && !isResource(course)) {
+            if (!isPreview && !isMedia(course)) {
                 if (!profile?.userId) {
                     lessonStatusIcon = lesson.requiresEnrollment ? (
                         <Lock />
@@ -911,7 +913,7 @@ export function generateSideBarItems(
             groupItem.items!.push({
                 title: lesson.title,
                 href: appendCourseViewerSessionParamsToHref(
-                    `/course/${course.slug}/${course.courseId}/${lesson.lessonId}`,
+                    productPath(course, lesson.lessonId),
                     viewerSessionParams,
                 ),
                 isActive,

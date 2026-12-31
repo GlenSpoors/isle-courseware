@@ -58,7 +58,7 @@ const typeForFile = (file: File) => {
  * items in a plain list, one-click and many-at-once upload, and publishing or
  * hiding several at a time. An album splits its items into Tracks and Extras.
  */
-export default function ResourceItems({
+export default function MediaItems({
     product,
     sections,
     onChanged,
@@ -105,7 +105,7 @@ export default function ResourceItems({
             variant: "destructive",
         });
 
-    // Every item lives in a group; a resource just needs one, quietly.
+    // Every item lives in a group; media just needs one, quietly.
     const groupId = async (): Promise<string> => {
         const existing = sections[0]?.id;
         if (existing) return existing;
@@ -123,7 +123,7 @@ export default function ResourceItems({
         try {
             const id = await groupId();
             router.push(
-                `/dashboard/product/${product.courseId}/content/section/${id}/lesson${type ? `?type=${type}` : ""}`,
+                `/dashboard/product/${product.courseId}/content/section/${id}/item${type ? `?type=${type}` : ""}`,
             );
         } catch (err: any) {
             failed(err);
@@ -294,7 +294,7 @@ export default function ResourceItems({
                             </span>
                             <Button variant="outline" size="sm" asChild>
                                 <Link
-                                    href={`/dashboard/product/${product.courseId}/content/section/${lesson.groupId}/lesson?id=${lesson.lessonId}`}
+                                    href={`/dashboard/product/${product.courseId}/content/section/${lesson.groupId}/item?id=${lesson.lessonId}`}
                                 >
                                     Edit
                                 </Link>
@@ -415,7 +415,7 @@ export default function ResourceItems({
                     </Button>
                 )}
                 <Button type="button" variant="outline" disabled={!!busy} onClick={() => void addItem()}>
-                    Add an extra resource
+                    Add an extra item
                 </Button>
             </div>
         </div>

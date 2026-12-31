@@ -296,7 +296,7 @@ export default function RecordsPage() {
                                 <br />
                                 <span className="text-sm text-muted-foreground">
                                     PDFs, e-books, pictures, sound, video and
-                                    lesson words are made into each
+                                    written pages are made into each
                                     person&apos;s own copy by the separate
                                     program set up for this site, so that a copy
                                     can be led back to their account. The people

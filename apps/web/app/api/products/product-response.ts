@@ -76,7 +76,7 @@ export function serializeProduct(
 ) {
     const supportsPaymentPlans =
         product.type === Constants.CourseType.COURSE ||
-        product.type === Constants.CourseType.DOWNLOAD;
+        product.type === Constants.CourseType.MEDIA;
 
     return {
         productId: product.courseId,

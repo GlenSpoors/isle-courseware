@@ -1,3 +1,4 @@
+import { productPath } from "@courselit/utils";
 import CourseModel from "./model/course";
 import UserModel from "./model/user";
 import { Liquid } from "liquidjs";
@@ -245,7 +246,7 @@ export async function processDrip() {
                                     },
                                     product: {
                                         title: course.title,
-                                        url: `${getSiteUrl(domain)}/course/${course.slug}/${course.courseId}`,
+                                        url: `${getSiteUrl(domain)}${productPath(course as any)}`,
                                     },
                                     address: domain.settings.mailingAddress,
                                     unsubscribe_link: getUnsubLink(

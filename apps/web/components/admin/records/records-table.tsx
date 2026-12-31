@@ -240,7 +240,7 @@ export default function RecordsTable({
                                                     ? `Bought, order ${row.orderNo}`
                                                     : "Free"}
                                                 {row.kind === "text" &&
-                                                    ", lesson words"}
+                                                    ", written page"}
                                                 {row.problem && (
                                                     <span className="block font-medium text-red-700 dark:text-red-400">
                                                         Given as it is: {row.problem}

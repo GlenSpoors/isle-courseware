@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
             .filter(
                 (p) =>
                     p.type === Constants.CourseType.COURSE ||
-                    p.type === Constants.CourseType.DOWNLOAD,
+                    p.type === Constants.CourseType.MEDIA,
             )
             .map((p) => p.courseId);
         const plansByProductId = await fetchPaymentPlans(

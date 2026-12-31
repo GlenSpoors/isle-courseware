@@ -22,7 +22,7 @@ import { GraphQLJSONObject } from "graphql-type-json";
 import paymentPlansTypes from "../../paymentplans/types";
 import { getUser } from "../../users/logic";
 const { lessonMetaType } = lessonTypes;
-const { course, download, blog, costPaid, costEmail, costFree } = constants;
+const { course, media, blog, costPaid, costEmail, costFree } = constants;
 import sequenceTypes from "../../mails/types";
 import { getPlans } from "@/graphql/paymentplans/logic";
 import GQLContext from "@/models/GQLContext";
@@ -49,7 +49,7 @@ const courseTypeFilters = new GraphQLEnumType({
     values: {
         COURSE: { value: course },
         BLOG: { value: blog },
-        DOWNLOAD: { value: download },
+        MEDIA: { value: media },
     },
 });
 

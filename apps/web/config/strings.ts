@@ -24,7 +24,7 @@ export const responses = {
     item_not_found: "Item not found",
     drip_not_released: "This section is not yet released for you",
     not_a_creator: "You do not have rights to perform this action",
-    course_not_empty: "Delete all lessons before trying deleting the course",
+    course_not_empty: "Delete everything in it first",
     invalid_offset: "Invalid offset",
     is_not_admin: "Insufficient privileges",
     is_not_admin_or_creator: "Insufficient privileges",
@@ -51,7 +51,7 @@ export const responses = {
     invalid_user_id: "Invalid user ID",
     payment_settings_invalid:
         "Payment method is not set up. Please contact site admin.",
-    not_enrolled: "You are not enrolled in the course",
+    not_enrolled: "You do not have this yet",
     currency_iso_not_set:
         "Currency ISO code is not set. Please contact site admin.",
     payment_method_not_saved:
@@ -69,7 +69,7 @@ export const responses = {
     name_is_required: "Name is required",
     mimetype_is_required: "Mimetype is required",
     existing_group: "A group with that name exists",
-    group_not_empty: "This section has lessons. Delete them before proceeding",
+    group_not_empty: "This section is not empty. Delete what is in it first",
     group_not_found: "Section not found",
     update_payment_method:
         "You need to set up a payment method to create paid content.",
@@ -85,7 +85,7 @@ export const responses = {
     media_deleted: "The media is deleted. Go back to see your media.",
     invalid_access_type: "The access type can either be public or private.",
     answers_missing: "Answers are missing.",
-    cannot_be_evaluated: "This lesson cannot be evaluated.",
+    cannot_be_evaluated: "This cannot be evaluated.",
     need_to_pass: "You need to pass this test in order to mark it completed.",
     no_correct_answer:
         "Every question needs to have at least one correct answer.",

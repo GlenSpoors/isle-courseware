@@ -104,7 +104,7 @@ export default function AdminWidget({
                 variables: {
                     limit: 1000,
                     publicView: true,
-                    filter: ["COURSE", "DOWNLOAD"],
+                    filter: ["COURSE", "MEDIA"],
                 },
             })
             .setIsGraphQLEndpoint(true)

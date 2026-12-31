@@ -30,8 +30,8 @@ import { FetchBuilder } from "@courselit/utils";
 import { Plus } from "lucide-react";
 import ContentSectionsBoard from "./components/content-sections-board";
 import CourseIntro from "./components/course-intro";
-import ResourceItems from "./components/resource-items";
-import { isResource } from "@/lib/product-kinds";
+import MediaItems from "./components/media-items";
+import { isMedia } from "@/lib/product-kinds";
 
 const { permissions } = UIConstants;
 
@@ -132,17 +132,17 @@ export default function ContentPage() {
             </h1>
 
             <ScrollArea className="h-[calc(100vh-180px)]">
-                {product?.courseId && isResource(product) ? (
-                    <ResourceItems
+                {product?.courseId && isMedia(product) ? (
+                    <MediaItems
                         product={product as any}
                         sections={resolvedOrderedSections}
                         onChanged={reload}
                     />
                 ) : null}
-                {product?.courseId && !isResource(product) && (
+                {product?.courseId && !isMedia(product) && (
                     <CourseIntro product={product} />
                 )}
-                {product?.courseId && !isResource(product) ? (
+                {product?.courseId && !isMedia(product) ? (
                     <ContentSectionsBoard
                         orderedSections={resolvedOrderedSections}
                         setOrderedSections={setOrderedSections}
@@ -162,9 +162,7 @@ export default function ContentPage() {
                     />
                 ) : null}
 
-                {product?.type?.toLowerCase() !==
-                    Constants.CourseType.DOWNLOAD &&
-                    !isResource(product ?? {}) && (
+                {!isMedia(product ?? {}) && (
                     <div className="mt-8 flex justify-center">
                         <Button
                             variant="outline"

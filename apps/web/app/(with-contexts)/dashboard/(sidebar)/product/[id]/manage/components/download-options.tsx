@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@courselit/components-library";
 import { Constants } from "@courselit/common-models";
-import { COURSE_TYPE_DOWNLOAD } from "@ui-config/constants";
+import { kindOf } from "@/lib/product-kinds";
 import {
     APP_MESSAGE_COURSE_SAVED,
     TOAST_TITLE_ERROR,
@@ -78,8 +78,8 @@ export default function DownloadOptions({
         }
     };
 
-    // Only show for download type products
-    if (product?.type?.toLowerCase() !== COURSE_TYPE_DOWNLOAD) {
+    // Only for downloads
+    if (kindOf(product ?? {}) !== "download") {
         return null;
     }
 

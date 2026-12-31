@@ -162,7 +162,7 @@ export default function Page() {
     const { products: allProducts, loading } = useProducts(
         1,
         1000,
-        useMemo(() => ["COURSE", "DOWNLOAD"], []),
+        useMemo(() => ["COURSE", "MEDIA"], []),
     );
 
     // Kinds that exist, in the usual order, and the brands in use.

@@ -56,7 +56,7 @@ describe("GET /api/products/{productId}", () => {
     it("updates product metadata through existing product logic", async () => {
         (updateCourse as jest.Mock).mockResolvedValue({
             courseId: "download-1",
-            type: "download",
+            type: "media",
             title: "Updated Download",
             slug: "updated-download",
             published: false,
@@ -214,7 +214,7 @@ describe("GET /api/products/{productId}", () => {
     it("fetches a single product for the authenticated school", async () => {
         (getCourseOrThrow as jest.Mock).mockResolvedValue({
             courseId: "download-1",
-            type: "download",
+            type: "media",
             title: "Download One",
             slug: "download-one",
             published: true,
@@ -243,7 +243,7 @@ describe("GET /api/products/{productId}", () => {
         const body = await response.json();
         expect(body).toMatchObject({
             productId: "download-1",
-            type: "download",
+            type: "media",
             title: "Download One",
             slug: "download-one",
             published: true,

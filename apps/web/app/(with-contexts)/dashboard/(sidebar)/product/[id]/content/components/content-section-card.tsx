@@ -26,7 +26,6 @@ import Link from "next/link";
 import { Constants, Group } from "@courselit/common-models";
 import {
     BUTTON_NEW_LESSON_TEXT,
-    BUTTON_NEW_LESSON_TEXT_DOWNLOAD,
     EDIT_SECTION_HEADER,
     BUTTON_MOVE_SECTION_UP,
     BUTTON_MOVE_SECTION_DOWN,
@@ -71,10 +70,6 @@ export default function ContentSectionCard({
     onToggleCollapse: (sectionId: string) => void;
     onRequestDelete: (item: { id: string; title: string }) => void;
 }) {
-    const isSingleDownloadGroup =
-        productType?.toLowerCase() === Constants.CourseType.DOWNLOAD &&
-        totalGroups === 1;
-
     return (
         <div className="mb-6 relative w-full">
             <div className="flex items-center justify-between mb-3 border-b border-gray-200 pb-3">
@@ -161,8 +156,7 @@ export default function ContentSectionCard({
                                     {EDIT_SECTION_HEADER}
                                 </Link>
                             </DropdownMenuItem>
-                            {!isSingleDownloadGroup && (
-                                <>
+                            <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                         onClick={() =>
@@ -175,8 +169,7 @@ export default function ContentSectionCard({
                                     >
                                         Delete Section
                                     </DropdownMenuItem>
-                                </>
-                            )}
+                            </>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -200,10 +193,7 @@ export default function ContentSectionCard({
                             href={`/dashboard/product/${productId}/content/section/${section.id}/lesson`}
                         >
                             <Plus className="mr-2 h-4 w-4" />
-                            {productType?.toLowerCase() ===
-                            Constants.CourseType.DOWNLOAD
-                                ? BUTTON_NEW_LESSON_TEXT_DOWNLOAD
-                                : BUTTON_NEW_LESSON_TEXT}
+                            {BUTTON_NEW_LESSON_TEXT}
                         </Link>
                     </Button>
                 </div>

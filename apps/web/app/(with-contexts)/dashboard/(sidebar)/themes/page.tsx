@@ -98,7 +98,7 @@ export default function ThemesPage() {
     const [draft, setDraft] = useState<Draft | null>(null);
     const [busy, setBusy] = useState(false);
     const [newBrand, setNewBrand] = useState("");
-    const { products } = useProducts(1, 100, ["COURSE", "DOWNLOAD"]);
+    const { products } = useProducts(1, 100, ["COURSE", "MEDIA"]);
     const editorRef = useRef<HTMLElement | null>(null);
 
     // The editor opens below the list; bring it into view when it is opened.

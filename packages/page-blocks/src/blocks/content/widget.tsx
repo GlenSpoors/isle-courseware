@@ -1,3 +1,4 @@
+import { isMediaProduct, productPath } from "@courselit/utils";
 import React from "react";
 import { useEffect, useState } from "react";
 import {
@@ -151,7 +152,7 @@ export default function Widget({
         (name) => editing || formattedCourse[name].length > 0,
     );
     // An album, book and so on is not a course: one section is shown as a plain list, and nothing is a "lesson".
-    const isCourse = ((course as any)?.kind ?? "course") === "course";
+    const isCourse = !isMediaProduct(course as any);
 
     // The description is the product's own unless one was written here (blocks made before this keep theirs).
     const writeOwn = customDescription ?? !!description;
@@ -285,9 +286,7 @@ export default function Widget({
         return formattedCourse[group].map((lesson: Lesson) => (
             <Link
                 key={lesson.lessonId}
-                href={`/course/${course!.slug}/${
-                    course!.courseId
-                }/${lesson.lessonId}`}
+                href={productPath(course as any, lesson.lessonId)}
             >
                 <div className="flex justify-between items-center gap-2 py-2 px-2 hover:bg-muted rounded transition-colors">
                     <span className="flex items-center gap-2">

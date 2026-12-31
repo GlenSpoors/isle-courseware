@@ -1,3 +1,3 @@
-type Filter = "course" | "download" | "blog";
+type Filter = "course" | "media" | "blog";
 
 export default Filter;

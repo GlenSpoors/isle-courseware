@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Separator } from "@/components/ui/separator";
+import { isMedia } from "@/lib/product-kinds";
 import { LessonStylePanel } from "@components/admin/products/lesson-style-panel";
 import type { LessonStyle } from "@courselit/common-models";
 import { useToast } from "@courselit/components-library";
@@ -64,7 +65,7 @@ export default function ProductLessonStyle({ product }: { product: any }) {
 
     return (
         <div className="space-y-4">
-            <LessonStylePanel style={style} onChange={change} />
+            <LessonStylePanel style={style} onChange={change} media={isMedia(product)} />
             <p className="text-xs text-muted-foreground">
                 {state === "saving" && "Saving…"}
                 {state === "saved" && "Saved"}

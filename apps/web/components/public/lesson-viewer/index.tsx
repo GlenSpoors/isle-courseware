@@ -1,3 +1,4 @@
+import { productPath } from "@courselit/utils";
 import React, { useContext, useEffect, useState } from "react";
 import { FetchBuilder } from "@courselit/utils";
 import {
@@ -47,7 +48,7 @@ import CarouselViewer from "./carousel-viewer";
 import SoftwareViewer from "./software-viewer";
 import LiveViewer from "./live-viewer";
 import EpubReader from "./epub-reader";
-import { isResource, kindOf } from "@/lib/product-kinds";
+import { isMedia, kindOf } from "@/lib/product-kinds";
 import ActivityViewer from "./activity-viewer";
 import Transcript from "./transcript";
 import { playsWords, usePlayCounter, usePlays } from "@components/public/use-play-counter";
@@ -117,7 +118,7 @@ export const LessonViewer = ({
     const [courseStyle, setCourseStyle] = useState<LessonStyle | null>(null);
     const [isPreview, setIsPreview] = useState(false);
     // Albums, books, software and the like are not courses: nothing to complete.
-    const [isResourceProduct, setIsResourceProduct] = useState(false);
+    const [isMediaKind, setIsMediaKind] = useState(false);
     // The product's cover picture, shown above an album's player.
     const [cover, setCover] = useState("");
     const [productKind, setProductKind] = useState("");
@@ -168,7 +169,7 @@ export const LessonViewer = ({
     // Someone who does not have it yet: a free product's button says so.
     const [free, setFree] = useState(false);
     useEffect(() => {
-        if (String(error ?? "") !== "You are not enrolled in the course") return;
+        if (String(error ?? "") !== "You do not have this yet") return;
         new FetchBuilder()
             .setUrl(`${address.backend}/api/graph`)
             .setPayload({
@@ -245,7 +246,7 @@ export const LessonViewer = ({
                 setCourseTitle(response.course.title || "");
                 setIsPreview(Boolean(response.course.isPreview));
                 setCourseStyle(response.course.lessonStyle ?? null);
-                setIsResourceProduct(isResource(response.course));
+                setIsMediaKind(isMedia(response.course));
                 setCover(response.course.featuredImage?.file ?? "");
                 setProductKind(kindOf(response.course));
             }
@@ -345,7 +346,7 @@ export const LessonViewer = ({
                         <Text1 theme={theme.theme} className="mb-4">
                             {error}.
                         </Text1>
-                        {error === "You are not enrolled in the course" && (
+                        {error === "You do not have this yet" && (
                             <Link
                                 href={`/checkout?type=${Constants.MembershipEntityType.COURSE}&id=${productId}`}
                             >
@@ -380,7 +381,7 @@ export const LessonViewer = ({
                             {courseTitle && !embedded && (
                                 <NextLink
                                     href={appendCourseViewerSessionParamsToHref(
-                                        `/course/${slug}/${productId}`,
+                                        productPath({ kind: productKind, slug, courseId: productId }),
                                         viewerSessionParams,
                                     )}
                                     className="flex items-center gap-2 text-sm text-muted-foreground font-semibold hover:text-foreground transition-colors w-fit mb-1"
@@ -481,7 +482,7 @@ export const LessonViewer = ({
                             LESSON_TYPE_AUDIO,
                         ) === lesson.type && (
                             <div>
-                                {isResourceProduct && cover && !embedded && (
+                                {isMediaKind && cover && !embedded && (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={cover}
@@ -500,7 +501,7 @@ export const LessonViewer = ({
                                     onEnded={() => {
                                         // In an album, the next track follows by itself.
                                         if (
-                                            isResourceProduct &&
+                                            isMediaKind &&
                                             !embedded &&
                                             lesson.nextLesson
                                         ) {
@@ -560,7 +561,7 @@ export const LessonViewer = ({
                                     width="100%"
                                     height="500"
                                     style={
-                                        isResourceProduct && !embedded
+                                        isMediaKind && !embedded
                                             ? {
                                                   height: "78vh",
                                                   width: "100%",
@@ -575,7 +576,7 @@ export const LessonViewer = ({
                                         lesson.media && lesson.media.file
                                     }#view=FitH`}
                                 ></iframe>
-                                {isResourceProduct && !embedded && (
+                                {isMediaKind && !embedded && (
                                     <a
                                         href={lesson.media?.file as string}
                                         target="_blank"
@@ -736,7 +737,7 @@ export const LessonViewer = ({
                             !isPreview &&
                             !isUnit &&
                             !isActivity &&
-                            !isResourceProduct && (
+                            !isMediaKind && (
                             <div className="mt-8 flex flex-col gap-4">
                                 <div className="flex justify-start">
                                     {isCompleted ? (

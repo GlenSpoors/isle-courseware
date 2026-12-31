@@ -7,7 +7,7 @@ import type { LessonStyle } from "@courselit/common-models";
 import { LESSON_WIDTHS } from "@ui-lib/lesson-style";
 
 const FONTS = [
-    { label: "Course default", value: "" },
+    { label: "Default", value: "" },
     { label: "Sans-serif", value: "system-ui, -apple-system, 'Segoe UI', sans-serif" },
     { label: "Serif", value: "Georgia, 'Times New Roman', serif" },
     { label: "Monospace", value: "ui-monospace, Menlo, Consolas, monospace" },
@@ -16,6 +16,8 @@ const FONTS = [
 interface Props {
     style?: LessonStyle;
     onChange: (style: LessonStyle) => void;
+    // Media (an album, a book…) has items, not lessons.
+    media?: boolean;
 }
 
 const number = (value: string): number | undefined =>
@@ -25,7 +27,7 @@ const number = (value: string): number | undefined =>
  * How this lesson is laid out: width of the reading column, white space round it
  * and the text size. Empty means "use the default".
  */
-export function LessonStylePanel({ style: styleProp, onChange }: Props) {
+export function LessonStylePanel({ style: styleProp, onChange, media }: Props) {
     // The API returns null for a lesson with no style yet.
     const style: LessonStyle = styleProp ?? {};
     const set = (updates: Partial<LessonStyle>) => {
@@ -63,10 +65,11 @@ export function LessonStylePanel({ style: styleProp, onChange }: Props) {
         <section className="space-y-4" data-testid="lesson-style-panel">
             <div className="flex items-start justify-between">
                 <div>
-                    <h2 className="font-semibold">Lesson layout and style</h2>
+                    <h2 className="font-semibold">{media ? "Item layout and style" : "Lesson layout and style"}</h2>
                     <p className="text-sm text-muted-foreground">
-                        Width, margins and text for every lesson and session in
-                        this course. Leave a box empty to keep the default.
+                        {media
+                            ? "Width, margins and text for every item. Leave a box empty to keep the default."
+                            : "Width, margins and text for every lesson and session in this course. Leave a box empty to keep the default."}
                     </p>
                 </div>
                 <Button

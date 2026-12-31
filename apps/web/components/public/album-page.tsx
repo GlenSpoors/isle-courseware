@@ -1,5 +1,6 @@
 "use client";
 
+import { productPath } from "@courselit/utils";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import NextLink from "next/link";
 import { Download, FileText } from "lucide-react";
@@ -206,7 +207,7 @@ export default function AlbumPage({
                                 <li key={item.lessonId}>
                                     <NextLink
                                         href={appendCourseViewerSessionParamsToHref(
-                                            `/course/${product.slug}/${product.courseId}/${item.lessonId}`,
+                                            productPath(product as any, item.lessonId),
                                             viewerSessionParams,
                                         )}
                                         className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-foreground/10"

@@ -1,5 +1,6 @@
 "use client";
 
+import { productPath } from "@courselit/utils";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import DashboardContent from "@components/admin/dashboard-content";
@@ -37,7 +38,7 @@ export default function PreviewPage() {
         view === "page"
             ? `/p/${encodeURIComponent(product?.pageId ?? "")}`
             : appendCourseViewerSessionParamsToHref(
-                  `/course/${product?.slug}/${productId}`,
+                  productPath(product as any),
                   {
                       preview: true,
                       returnTo: `/dashboard/product/${productId}/preview`,

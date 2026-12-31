@@ -12,7 +12,7 @@ import {
     TOAST_TITLE_SUCCESS,
 } from "@ui-config/strings";
 import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
-import { isResource } from "@/lib/product-kinds";
+import { isMedia } from "@/lib/product-kinds";
 import FeaturedImageAnchor from "@components/admin/featured-image-anchor";
 
 const MUTATION_UPDATE_FEATURED_IMAGE = `
@@ -134,7 +134,7 @@ export default function ProductFeaturedImage({
             <div className="space-y-4">
                 <h2 className="text-base font-semibold">Featured image</h2>
                 <p className="text-sm text-muted-foreground">
-                    {isResource(product ?? {})
+                    {isMedia(product ?? {})
                         ? "The cover picture"
                         : "The hero image for your course"}
                 </p>

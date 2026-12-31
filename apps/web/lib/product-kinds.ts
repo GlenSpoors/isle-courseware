@@ -9,14 +9,14 @@ export const PRODUCT_KINDS: { value: string; label: string }[] = [
     { value: "download", label: "Download" },
 ];
 
-/** The kind of a product; older products without one are courses or downloads by their type. */
+/** The kind of a product; one without a kind is a course, or a download if it is media. */
 export function kindOf(product: { kind?: string; type?: string }): string {
     if (product.kind) return product.kind;
-    return product.type?.toLowerCase() === "download" ? "download" : "course";
+    return product.type?.toLowerCase() === "media" ? "download" : "course";
 }
 
-/** Everything except a course is a resource: it opens straight to its content, with no start page or "completed" step. */
-export function isResource(product: { kind?: string; type?: string }): boolean {
+/** Everything except a course is media: it opens straight to its content, with no start page or "completed" step, and holds items, not lessons. */
+export function isMedia(product: { kind?: string; type?: string }): boolean {
     return kindOf(product) !== "course";
 }
 
@@ -134,7 +134,7 @@ export const NEW_PRODUCT_KINDS: { value: string; label: string; hint: string }[]
     { value: "download", label: "Download", hint: "One or more files to download." },
 ];
 
-/** What one thing inside a product is called: a lesson in a course, a track on an album. */
+/** What one thing inside a product is called: a lesson in a course; an item of media goes by what it is (a track on an album, a file). */
 export const itemWordFor = (kind: string): string =>
     ({
         course: "lesson",

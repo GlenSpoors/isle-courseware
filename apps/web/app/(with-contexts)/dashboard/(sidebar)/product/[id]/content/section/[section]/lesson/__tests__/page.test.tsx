@@ -49,6 +49,7 @@ jest.mock("@/hooks/use-product", () => ({
 jest.mock("@courselit/utils", () => ({
     // The interface strings read the product name from here.
     BRAND: { name: "Isle Courseware" },
+    productPath: () => "/course/a-course/course-1/lesson-1",
     FetchBuilder: jest.fn().mockImplementation(() => ({
         setUrl: jest.fn().mockReturnThis(),
         setPayload: jest.fn().mockReturnThis(),

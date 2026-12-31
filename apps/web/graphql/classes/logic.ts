@@ -1,6 +1,6 @@
 import GQLContext from "@/models/GQLContext";
 import CourseModel from "@/models/Course";
-import { isResource } from "@/lib/product-kinds";
+import { isMedia } from "@/lib/product-kinds";
 import UserModel from "@/models/User";
 import StudentRecordModel from "@/models/StudentRecord";
 import {
@@ -564,7 +564,7 @@ export const getMyAttendance = async (ctx: GQLContext) => {
         hideAttendance: { $ne: true },
     }).select("courseId title kind type");
     const out: any[] = [];
-    for (const course of courses.filter((c) => !isResource(c))) {
+    for (const course of courses.filter((c) => !isMedia(c))) {
         const sessions: any[] = await AttendanceSessionModel.find({ domain: ctx.subdomain._id, courseId: course.courseId }).sort({ date: 1, createdAt: 1 });
         if (!sessions.length) continue;
         const marks: any[] = await AttendanceMarkModel.find({ domain: ctx.subdomain._id, courseId: course.courseId, userId: ctx.user.userId });

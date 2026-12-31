@@ -26,7 +26,7 @@ import ProductKind from "./components/product-kind";
 import ProductFacts from "./components/product-facts";
 import ProductLookEditor from "./components/product-look";
 import ProductPublicCalendar from "./components/product-public-calendar";
-import { isResource } from "@/lib/product-kinds";
+import { isMedia } from "@/lib/product-kinds";
 
 const { permissions } = UIConstants;
 
@@ -101,10 +101,10 @@ export default function SettingsPage() {
                 <ProductFacts product={product} />
                 <ProductLookEditor product={product} />
                 <ProductLessonStyle product={product} />
-                {!isResource(product) && (
+                {!isMedia(product) && (
                     <ProductPublicCalendar product={product} />
                 )}
-                <ProductMentors product={product} />
+                {!isMedia(product) && <ProductMentors product={product} />}
                 <PaymentPlans
                     productId={productId || ""}
                     brand={product?.brand}
@@ -124,7 +124,7 @@ export default function SettingsPage() {
                     }}
                     loading={loading}
                 />
-                {!isResource(product) && (
+                {!isMedia(product) && (
                     <ProductDiscussions product={product} />
                 )}
                 <DownloadOptions
@@ -132,7 +132,7 @@ export default function SettingsPage() {
                     paymentPlans={paymentPlans}
                 />
                 <ProductPublishing product={product} />
-                {!isResource(product) && (
+                {!isMedia(product) && (
                     <Certificates
                         product={product}
                         productId={productId || ""}

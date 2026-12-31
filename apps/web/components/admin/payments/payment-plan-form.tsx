@@ -763,7 +763,7 @@ function IncludedProductsSection({ form }: { form: any }) {
     const filters = useMemo(
         () => [
             Constants.CourseType.COURSE.toUpperCase(),
-            Constants.CourseType.DOWNLOAD.toUpperCase(),
+            Constants.CourseType.MEDIA.toUpperCase(),
         ],
         [],
     );

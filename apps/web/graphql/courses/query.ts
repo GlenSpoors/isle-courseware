@@ -25,13 +25,13 @@ import { reports, courseMember } from "./types/reports";
 import userTypes from "../users/types";
 import { MembershipStatus } from "@courselit/common-models";
 
-const { course, download, blog } = constants;
+const { course, media, blog } = constants;
 
 const courseFilters = new GraphQLEnumType({
     name: "CourseFilters",
     values: {
         [course.toUpperCase()]: { value: course },
-        [download.toUpperCase()]: { value: download },
+        [media.toUpperCase()]: { value: media },
         [blog.toUpperCase()]: { value: blog },
     },
 });

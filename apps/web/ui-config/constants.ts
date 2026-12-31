@@ -35,7 +35,7 @@ export const MIMETYPE_PDF = ["application/pdf"];
 
 // Course Type
 export const COURSE_TYPE_COURSE = "course";
-export const COURSE_TYPE_DOWNLOAD = "download";
+export const COURSE_TYPE_MEDIA = "media";
 
 export const DEFAULT_PASSING_GRADE = 70;
 

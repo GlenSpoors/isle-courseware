@@ -550,12 +550,6 @@ function getSidebarItems({
               ]
             : []),
         {
-            name: "Report a problem",
-            url: "/dashboard/report",
-            icon: Flag,
-            isActive: path === "/dashboard/report",
-        },
-        {
             name: "My Calendar",
             url: "/dashboard/calendar",
             icon: CalendarDays,
@@ -571,6 +565,12 @@ function getSidebarItems({
                   },
               ]
             : []),
+        {
+            name: "Report a problem",
+            url: "/dashboard/report",
+            icon: Flag,
+            isActive: path === "/dashboard/report",
+        },
     ];
 
     return { navMainItems, navSecondaryItems, navProjectItems };

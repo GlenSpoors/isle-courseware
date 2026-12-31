@@ -16,7 +16,7 @@ export interface Entity {
     featuredImageAnchor?: number;
     type:
         | typeof Constants.CourseType.COURSE
-        | typeof Constants.CourseType.DOWNLOAD;
+        | typeof Constants.CourseType.MEDIA;
     certificateId?: string;
     kind?: string;
     brand?: string;

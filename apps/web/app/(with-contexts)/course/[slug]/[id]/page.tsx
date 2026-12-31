@@ -1,5 +1,6 @@
 "use client";
 
+import { productPath } from "@courselit/utils";
 import {
     useContext,
     useEffect,
@@ -41,7 +42,7 @@ import {
     appendCourseViewerSessionParamsToHref,
 } from "@/lib/course-viewer-session-params";
 import { useRouter, useSearchParams } from "next/navigation";
-import { configFor, isResource, kindOf } from "@/lib/product-kinds";
+import { configFor, isMedia, kindOf } from "@/lib/product-kinds";
 import ProductAbout from "@components/public/product-about";
 import AlbumPage from "@components/public/album-page";
 import type { Profile } from "@courselit/common-models";
@@ -111,12 +112,12 @@ export default function ProductPage(props: {
             .catch(() => undefined);
     }, [product?.courseId, progress?.courseId]);
 
-    const resource = Boolean(product) && isResource(product);
+    const resource = Boolean(product) && isMedia(product);
     const canOpen = Boolean(product?.isPreview) || Boolean(
         profile?.userId && product && isEnrolled(product.courseId, profile as Profile),
     );
-    // A resource (album, book, software…) has no start page: go straight to its content.
-    // The "About" link in a resource's menu asks for the page instead (?about=1).
+    // Media (album, book, software…) have no start page: go straight to its content.
+    // The "About" link in a media menu asks for the page instead (?about=1).
     const wantsAbout = searchParams?.get("about") === "1";
     const goStraightIn =
         resource &&
@@ -129,7 +130,7 @@ export default function ProductPage(props: {
         if (goStraightIn) {
             router.replace(
                 appendCourseViewerSessionParamsToHref(
-                    `/course/${product.slug}/${product.courseId}/${product.firstLesson}`,
+                    productPath(product, product.firstLesson),
                     viewerSessionParams,
                 ),
             );
@@ -257,8 +258,8 @@ export default function ProductPage(props: {
                     <Link
                         href={appendCourseViewerSessionParamsToHref(
                             product.kind === "album"
-                                ? `/course/${product.slug}/${product.courseId}`
-                                : `/course/${product.slug}/${product.courseId}/${product.firstLesson}`,
+                                ? productPath(product)
+                                : productPath(product, product.firstLesson),
                             viewerSessionParams,
                         )}
                     >
@@ -276,7 +277,7 @@ export default function ProductPage(props: {
                 <div className="mt-4 flex justify-center">
                     <Link
                         href={appendCourseViewerSessionParamsToHref(
-                            `/course/${product.slug}/${product.courseId}/${product.firstLesson}`,
+                            productPath(product, product.firstLesson),
                             viewerSessionParams,
                         )}
                     >

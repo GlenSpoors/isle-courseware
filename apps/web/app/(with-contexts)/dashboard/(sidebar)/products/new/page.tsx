@@ -14,7 +14,7 @@ import { FetchBuilder } from "@courselit/utils";
 import { useRouter } from "next/navigation";
 import {
     COURSE_TYPE_COURSE,
-    COURSE_TYPE_DOWNLOAD,
+    COURSE_TYPE_MEDIA,
 } from "@/ui-config/constants";
 import {
     BTN_CONTINUE,
@@ -40,7 +40,7 @@ export default function Page() {
     const [title, setTitle] = useState("");
     // What it is. A download is stored as a download; everything else as the general kind of product.
     const [kind, setKind] = useState("course");
-    const type = kind === "download" ? COURSE_TYPE_DOWNLOAD : COURSE_TYPE_COURSE;
+    const type = kind === "course" ? COURSE_TYPE_COURSE : COURSE_TYPE_MEDIA;
     const [loading, setLoading] = useState(false);
     const [actionSuccessful, setActionSuccessful] = useState(false);
 

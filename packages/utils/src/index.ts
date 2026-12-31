@@ -17,3 +17,4 @@ export { default as normalizeTextEditorContent } from "./normalize-text-editor-c
 export { default as extractTextFromTextEditorContent } from "./extract-text-from-text-editor-content";
 export { BRAND } from "./brand";
 export * from "./footer-look";
+export { isMediaProduct, productPath } from "./product-path";

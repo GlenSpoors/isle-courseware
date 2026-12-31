@@ -6,7 +6,7 @@ import { AddressContext, ProfileContext } from "@components/contexts";
 import { FetchBuilder } from "@courselit/utils";
 import { MembershipEntityType } from "@courselit/common-models";
 import { CardGrid, CardSizeControl } from "@components/card-grid";
-import { PRODUCT_KINDS, isResource, kindOf } from "@/lib/product-kinds";
+import { PRODUCT_KINDS, isMedia, kindOf } from "@/lib/product-kinds";
 import { useRouter } from "next/navigation";
 import { MyContentCard } from "@components/admin/my-content/content-card";
 import { SkeletonCard } from "@components/skeleton-card";
@@ -160,8 +160,8 @@ export default function MyContentView({
     const everything = data.filter(
         (item) => item.entityType.toLowerCase() === type.toLowerCase(),
     );
-    const ofType = everything.filter((item) => isResource(item.entity) === (group === "media"));
-    const hasCourses = everything.some((item) => !isResource(item.entity));
+    const ofType = everything.filter((item) => isMedia(item.entity) === (group === "media"));
+    const hasCourses = everything.some((item) => !isMedia(item.entity));
     useEffect(() => {
         if (group !== "auto" || loading) return;
         router.replace(`/dashboard/my-content/${hasCourses || !everything.length ? "courses" : "media"}`);

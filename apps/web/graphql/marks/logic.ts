@@ -9,7 +9,7 @@ import { responses } from "@/config/strings";
 import { checkIfAuthenticated } from "@/lib/graphql";
 import { canManageCourseInContext } from "../courses/permissions";
 import { ensureRecords } from "../classes/logic";
-import { isResource } from "@/lib/product-kinds";
+import { isMedia } from "@/lib/product-kinds";
 import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
 import { addMailJob } from "@/services/queue";
 import { getEmailFrom, checkPermission } from "@courselit/utils";
@@ -29,7 +29,7 @@ async function staffCourses(ctx: GQLContext) {
         type: { $in: ["course", "COURSE"] },
     } as any).select("courseId title creatorId mentors kind type");
     // Only things made as courses: albums, books and galleries have no marks.
-    return courses.filter((course) => !isResource(course) && isStaffOf(course, ctx));
+    return courses.filter((course) => !isMedia(course) && isStaffOf(course, ctx));
 }
 
 async function courseAsStaff(courseId: string, ctx: GQLContext) {
@@ -509,7 +509,7 @@ async function releasedMarksOf(userId: string, ctx: GQLContext, onlyCourseIds?: 
         domain: ctx.subdomain._id,
         courseId: { $in: Array.from(new Set(assessments.map((a) => a.courseId))) },
     }).select("courseId title kind type");
-    const titles = new Map(courses.filter((c) => !isResource(c)).map((c) => [c.courseId, c.title]));
+    const titles = new Map(courses.filter((c) => !isMedia(c)).map((c) => [c.courseId, c.title]));
     return marks
         .filter((m) => byId.has(m.assessmentId) && titles.has(byId.get(m.assessmentId).courseId))
         .map((m) => {

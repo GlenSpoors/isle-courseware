@@ -61,17 +61,9 @@ export async function includedProductIds(
                 }
                 if (kinds.length) {
                     any.push({ kind: { $in: kinds } });
-                    // Older products have no kind: they are courses, or downloads by their type.
+                    // Older courses have no kind.
                     if (kinds.includes("course"))
-                        any.push({
-                            kind: { $exists: false },
-                            type: { $ne: "download" },
-                        });
-                    if (kinds.includes("download"))
-                        any.push({
-                            kind: { $exists: false },
-                            type: "download",
-                        });
+                        any.push({ kind: { $exists: false } });
                 }
                 query.$or = any;
             }

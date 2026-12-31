@@ -126,7 +126,7 @@ async function formatCourse(
 
     if (
         course.type === Constants.CourseType.COURSE ||
-        course.type === Constants.CourseType.DOWNLOAD
+        course.type === Constants.CourseType.MEDIA
     ) {
         const { nextLesson } = await getPrevNextCursor(
             course.courseId,
@@ -200,6 +200,9 @@ export const getCourse = async (
     }
 };
 
+const typeOfKind = (kind?: string): "course" | "media" =>
+    !kind || kind === Constants.ProductKind.COURSE ? Constants.CourseType.COURSE : Constants.CourseType.MEDIA;
+
 export const createCourse = async (
     courseData: { title: string; type: Filter; kind?: string },
     ctx: GQLContext,
@@ -220,14 +223,17 @@ export const createCourse = async (
             ctx,
         });
     } else {
+        // The kind decides the type: only a course is a course, everything else is media.
+        const known = (Object.values(Constants.ProductKind) as string[]).includes(courseData.kind ?? "");
+        const kind = known
+            ? courseData.kind
+            : courseData.type === Constants.CourseType.MEDIA
+              ? Constants.ProductKind.DOWNLOAD
+              : undefined;
         return await setupCourse({
             title: courseData.title,
-            type: courseData.type,
-            kind: (Object.values(Constants.ProductKind) as string[]).includes(
-                courseData.kind ?? "",
-            )
-                ? courseData.kind
-                : undefined,
+            type: typeOfKind(kind),
+            kind,
             ctx,
         });
     }
@@ -243,7 +249,7 @@ export const duplicateCourse = async (id: string, ctx: GQLContext) => {
     const source: any = await getCourseOrThrow(undefined, ctx, id);
     if (
         source.type !== Constants.CourseType.COURSE &&
-        source.type !== Constants.CourseType.DOWNLOAD
+        source.type !== Constants.CourseType.MEDIA
     ) {
         throw new Error(responses.action_not_allowed);
     }
@@ -400,6 +406,17 @@ export const updateCourse = async (
                       course.details,
                   )
                 : undefined;
+            continue;
+        }
+
+        if (key === "kind") {
+            if (course.type === Constants.CourseType.BLOG) throw new Error(responses.action_not_allowed);
+            const wanted = String(courseData.kind ?? "");
+            if (!(Object.values(Constants.ProductKind) as string[]).includes(wanted)) throw new Error(responses.invalid_input);
+            course.kind = wanted;
+            course.type = typeOfKind(wanted);
+            // Certificates are for courses.
+            if (course.type !== Constants.CourseType.COURSE) course.certificate = false;
             continue;
         }
 
@@ -664,7 +681,7 @@ export const getCoursesAsAdmin = async ({
     if (filterBy) {
         query.type = { $in: filterBy };
     } else {
-        query.type = { $in: [constants.download, constants.course] };
+        query.type = { $in: [constants.media, constants.course] };
     }
 
     if (searchText) query.$text = { $search: searchText };
@@ -791,15 +808,15 @@ const getProductsQuery = (
         domain: ctx.subdomain._id,
     };
 
-    if (kind === "course" || kind === "download") {
-        // Products made before kinds existed are courses or downloads by their type.
+    if (kind === "course") {
+        // Courses made before kinds existed are known by their type only.
         query.$and = [
             {
                 $or: [
                     { kind },
                     {
                         kind: { $in: [null, ""] },
-                        type: kind === "course" ? constants.course : constants.download,
+                        type: constants.course,
                     },
                 ],
             },
@@ -839,7 +856,7 @@ const getProductsQuery = (
     if (filter) {
         query.type = { $in: filter };
     } else {
-        query.type = { $in: [constants.download, constants.course] };
+        query.type = { $in: [constants.media, constants.course] };
     }
 
     if (tags) {
@@ -1013,7 +1030,7 @@ export const addGroup = async ({
 }) => {
     const course = await getCourseOrThrow(undefined, ctx, id);
     if (
-        course.type === Constants.CourseType.DOWNLOAD &&
+        course.kind === Constants.ProductKind.DOWNLOAD &&
         course.groups?.length === 1
     ) {
         throw new Error(responses.download_course_cannot_have_groups);
@@ -1055,7 +1072,7 @@ export const removeGroup = async (
     }
 
     if (
-        course.type === Constants.CourseType.DOWNLOAD &&
+        course.kind === Constants.ProductKind.DOWNLOAD &&
         course.groups?.length === 1
     ) {
         throw new Error(responses.download_course_last_group_cannot_be_removed);

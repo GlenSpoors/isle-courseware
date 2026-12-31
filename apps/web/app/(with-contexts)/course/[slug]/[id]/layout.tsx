@@ -2,7 +2,8 @@ import { Metadata, ResolvingMetadata } from "next";
 import { getFullSiteSetup } from "@ui-lib/utils";
 import { headers } from "next/headers";
 import { FetchBuilder } from "@courselit/utils";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { productPath } from "@courselit/utils";
 import LayoutWithSidebar from "./layout-with-sidebar";
 import { getProduct } from "./helpers";
 import { getHeaderLayout } from "@/lib/shared-header";
@@ -98,6 +99,11 @@ export default async function Layout(props: {
     } catch (error) {
         notFound();
     }
+
+    // An address from before media had their own (/course/… for an album), or the other way round after a change of kind: on to the right one.
+    const asked = requestHeaders.get(COURSE_VIEWER_CURRENT_URL_HEADER) ?? "";
+    const [, base] = productPath(product as any).split("/");
+    if (/^\/(course|media)\//.test(asked) && !asked.startsWith(`/${base}/`)) redirect(asked.replace(/^\/(course|media)\//, `/${base}/`));
 
     // The theme for this product: its own, else its brand's, else the site's. A failure here must not stop the page.
     let productTheme: any = null;

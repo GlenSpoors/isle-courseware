@@ -1,3 +1,4 @@
+import { capitalWord } from "@/lib/product-kinds";
 import {
     Constants,
     Lesson,
@@ -39,6 +40,8 @@ interface LessonContentRendererProps {
     onLessonChange: (updates: Partial<Lesson>) => void;
     // True in an album: the box under a track is for lyrics.
     lyrics?: boolean;
+    // What this is called: a lesson, a track, a file…
+    word?: string;
 }
 
 export function LessonContentRenderer({
@@ -47,6 +50,7 @@ export function LessonContentRenderer({
     onContentChange,
     onLessonChange,
     lyrics,
+    word = "lesson",
 }: LessonContentRendererProps) {
     const address = useContext(AddressContext);
     const { profile } = useContext(ProfileContext);
@@ -87,7 +91,7 @@ export function LessonContentRenderer({
             await fetch.exec();
             toast({
                 title: TOAST_TITLE_SUCCESS,
-                description: "Lesson updated",
+                description: `${capitalWord(word)} updated`,
             });
         } catch (err: any) {
             toast({
@@ -292,7 +296,7 @@ export function LessonContentRenderer({
                     {!(lesson?.lessonId && lesson?.title) && (
                         <p className="text-xs text-muted-foreground flex items-center gap-2">
                             <Info className="w-4 h-4" />
-                            Set the title of the lesson to enable media upload
+                            {`Set the title of the ${word} to enable media upload`}
                         </p>
                     )}
                 </div>
@@ -322,8 +326,7 @@ export function LessonContentRenderer({
                         ) : (
                             <div className="text-center py-4">
                                 <p className="text-sm text-muted-foreground mb-2">
-                                    Save the lesson first, then upload the SCORM
-                                    package.
+                                    {`Save the ${word} first, then upload the SCORM package.`}
                                 </p>
                             </div>
                         )}
@@ -331,7 +334,7 @@ export function LessonContentRenderer({
                     {!lesson?.lessonId && (
                         <p className="text-xs text-muted-foreground flex items-center gap-2">
                             <Info className="w-4 h-4" />
-                            Save the lesson to enable SCORM package upload
+                            {`Save the ${word} to enable SCORM package upload`}
                         </p>
                     )}
                 </div>

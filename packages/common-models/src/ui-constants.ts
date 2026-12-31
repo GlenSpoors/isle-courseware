@@ -52,7 +52,7 @@ export const permissions = {
 };
 
 export const COURSE_TYPE_COURSE = "course";
-export const COURSE_TYPE_DOWNLOAD = "download";
+export const COURSE_TYPE_MEDIA = "media";
 
 // limits
 export const MAIL_SUBJECT_MAX_LENGTH = 78;

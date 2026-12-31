@@ -12,7 +12,7 @@ export default {
 
     // product types
     course: "course",
-    download: "download",
+    media: "media",
     blog: "blog",
 
     // Content types

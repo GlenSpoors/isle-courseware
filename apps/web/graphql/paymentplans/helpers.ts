@@ -121,7 +121,7 @@ export const checkIncludedProducts = async (
             type: {
                 $in: [
                     Constants.CourseType.COURSE,
-                    Constants.CourseType.DOWNLOAD,
+                    Constants.CourseType.MEDIA,
                 ],
             },
         },

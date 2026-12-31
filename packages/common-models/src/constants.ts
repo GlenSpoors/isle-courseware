@@ -188,7 +188,8 @@ export const ActivityPermissionMap = {
 } as const;
 export const CourseType = {
     COURSE: "course",
-    DOWNLOAD: "download",
+    // Everything that is not a course or a post: albums, books, art, games, software and downloads (its `kind` says which).
+    MEDIA: "media",
     BLOG: "blog",
 } as const;
 // What a product is, for filtering and labels. Separate from `type`, which decides how it behaves.

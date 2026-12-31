@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
         });
     }
 
-    if (request.nextUrl.pathname.startsWith("/course/")) {
+    if (/^\/(course|media)\//.test(request.nextUrl.pathname)) {
         requestHeaders.set(
             COURSE_VIEWER_CURRENT_URL_HEADER,
             `${request.nextUrl.pathname}${request.nextUrl.search}`,
@@ -146,6 +146,7 @@ export const config = {
         "/api/((?!media/to-mp3|copy-find).*)",
         "/healthy",
         "/course/:path*",
+        "/media/:path*",
         "/dashboard/:path*",
         "/_next/image",
     ],

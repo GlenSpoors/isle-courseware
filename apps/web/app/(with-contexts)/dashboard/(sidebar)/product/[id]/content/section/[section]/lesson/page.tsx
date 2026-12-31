@@ -1,5 +1,6 @@
 "use client";
 
+import { productPath } from "@courselit/utils";
 import { useState, useCallback, useEffect, useContext, useRef } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -34,12 +35,9 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-    APP_MESSAGE_LESSON_DELETED,
     BTN_PUBLISH,
     BTN_UNPUBLISH,
-    BUTTON_NEW_LESSON_TEXT,
     COURSE_CONTENT_HEADER,
-    EDIT_LESSON_TEXT,
     LESSON_EMBED_URL_LABEL,
     LESSON_CONTENT_LABEL,
     LESSON_VISIBILITY,
@@ -72,7 +70,7 @@ import {
     capitalWord,
     itemWordFor,
     kindOf,
-    isResource,
+    isMedia,
 } from "@/lib/product-kinds";
 import { ScormLessonUpload } from "./scorm-lesson-upload";
 import { SessionEditor } from "./session-editor";
@@ -135,7 +133,7 @@ export default function LessonPage() {
     // "lesson" in a course, "track" on an album, and so on.
     const word = itemWordFor(product ? kindOf(product) : "course");
     const Word = capitalWord(word);
-    const resourceProduct = product ? isResource(product) : false;
+    const mediaProduct = product ? isMedia(product) : false;
     const breadcrumbs = [
         { label: MANAGE_COURSES_PAGE_HEADING, href: "/dashboard/products" },
         {
@@ -147,7 +145,7 @@ export default function LessonPage() {
             href: `/dashboard/product/${productId}/content`,
         },
         {
-            label: isEditing ? EDIT_LESSON_TEXT : BUTTON_NEW_LESSON_TEXT,
+            label: isEditing ? `Edit ${Word}` : `New ${Word}`,
             href: "#",
         },
     ];
@@ -157,7 +155,7 @@ export default function LessonPage() {
 
     const [lesson, setLesson] = useState<Partial<Lesson>>({
         type: product
-            ? product.type?.toLowerCase() === UIConstants.COURSE_TYPE_DOWNLOAD
+            ? kindOf(product) === "download"
                 ? Constants.LessonType.FILE
                 : Constants.LessonType.TEXT
             : Constants.LessonType.TEXT,
@@ -187,8 +185,7 @@ export default function LessonPage() {
                     Object.values(Constants.LessonType) as string[]
                 ).includes(searchParams.get("type") ?? "")
                     ? (searchParams.get("type") as LessonType)
-                    : product.type?.toLowerCase() ===
-                        UIConstants.COURSE_TYPE_DOWNLOAD
+                    : kindOf(product) === "download"
                       ? Constants.LessonType.FILE
                       : Constants.LessonType.TEXT,
             });
@@ -322,7 +319,7 @@ export default function LessonPage() {
 
     // A part returns to its unit; everything else to the course content list.
     const unitId = parentIdParam ?? lesson.parentLessonId ?? null;
-    const lessonBaseUrl = `/dashboard/product/${productId}/content/section/${sectionId}/lesson`;
+    const lessonBaseUrl = `/dashboard/product/${productId}/content/section/${sectionId}/${mediaProduct ? "item" : "lesson"}`;
     const backUrl = unitId
         ? `${lessonBaseUrl}?id=${unitId}`
         : `/dashboard/product/${productId}/content`;
@@ -533,11 +530,10 @@ export default function LessonPage() {
             ) : (
                 <>
                     <form className="space-y-8 mb-4" onSubmit={handleSave}>
-                        {product?.type?.toLowerCase() ===
-                            UIConstants.COURSE_TYPE_COURSE && (
+                        {product && kindOf(product) !== "download" && (
                             <div className="space-y-4">
                                 <Label className="font-semibold">
-                                    Lesson Type
+                                    {`${Word} type`}
                                 </Label>
                                 <RadioGroup
                                     value={lesson.type}
@@ -641,7 +637,7 @@ export default function LessonPage() {
                         <DevicePreview
                             startClosed
                             saved={Boolean(lesson.lessonId && product?.slug)}
-                            url={`/course/${product?.slug}/${productId}/${lesson.lessonId}?preview=true`}
+                            url={`${productPath(product as any, lesson.lessonId)}?preview=true`}
                         />
 
                         <div className="space-y-4">
@@ -683,7 +679,8 @@ export default function LessonPage() {
                                     </Label>
                                     <LessonContentRenderer
                                         lesson={lesson}
-                                        lyrics={product?.kind === "album"}
+                                        word={word}
+                                    lyrics={product?.kind === "album"}
                                         errors={errors}
                                         onContentChange={setContent}
                                         onLessonChange={(updates) => {
@@ -698,8 +695,8 @@ export default function LessonPage() {
                                     />
                                 </>
                             )}
-                            {product?.type?.toLowerCase() ===
-                                Constants.CourseType.COURSE &&
+                            {product &&
+                                kindOf(product) !== "download" &&
                                 lesson.type !== Constants.LessonType.QUIZ && (
                                     <div className="flex items-center justify-between">
                                         <div className="space-y-0.5">
@@ -710,7 +707,7 @@ export default function LessonPage() {
                                                 {LESSON_PREVIEW}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                {resourceProduct
+                                                {mediaProduct
                                                     ? `Allow people to preview this ${word} without owning it`
                                                     : `Allow students to preview this ${word} without enrolling`}
                                             </p>
@@ -742,7 +739,7 @@ export default function LessonPage() {
                                             Allow download
                                         </Label>
                                         <p className="text-sm text-muted-foreground">
-                                            {`People who ${resourceProduct ? "own this" : "are enrolled"} can download this ${word}. Off by default.`}
+                                            {`People who ${mediaProduct ? "own this" : "are enrolled"} can download this ${word}. Off by default.`}
                                         </p>
                                     </div>
                                     <Switch
@@ -766,7 +763,7 @@ export default function LessonPage() {
                                         {LESSON_VISIBILITY}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        {`When unpublished, this ${word} is hidden from ${resourceProduct ? "people who own it" : "enrolled learners"}.`}
+                                        {`When unpublished, this ${word} is hidden from ${mediaProduct ? "people who own it" : "enrolled learners"}.`}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -862,6 +859,7 @@ export default function LessonPage() {
                                 <Label className="font-semibold">Media</Label>
                                 <LessonContentRenderer
                                     lesson={lesson}
+                                    word={word}
                                     lyrics={product?.kind === "album"}
                                     errors={errors}
                                     onContentChange={setContent}

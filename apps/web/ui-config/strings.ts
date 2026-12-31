@@ -212,8 +212,6 @@ export const CAPTION_CLOSE = "Close";
 export const LOADING = "Loading";
 export const WORKING = "Working...";
 export const BUTTON_NEW_LESSON_TEXT = "Add Lesson";
-export const BUTTON_NEW_LESSON_TEXT_DOWNLOAD = "Add File";
-export const EDIT_LESSON_TEXT = "Edit Lesson";
 export const BUTTON_LESSON_DOWNLOAD = "Open in a new tab";
 export const BUTTON_NEW_GROUP_TEXT = "New module";
 export const BUTTON_MANAGE_LESSONS_TEXT = "Manage Lessons";
@@ -262,7 +260,7 @@ export const LESSON_PREVIEW_TOOLTIP =
     "This lesson will be freely available to the users.";
 export const LESSON_VISIBILITY = "Visibility";
 export const LESSON_VISIBILITY_TOOLTIP =
-    "When unpublished, this lesson is hidden from enrolled learners.";
+    "When unpublished, people cannot see it.";
 export const DELETE_LESSON_POPUP_HEADER = "Delete lesson";
 export const APP_MESSAGE_COURSE_DELETED = "Product deleted";
 export const APP_MESSAGE_LESSON_DELETED = "Lesson deleted";
@@ -363,12 +361,12 @@ export const LAYOUT_SECTION_BOTTOM = "Bottom";
 export const LAYOUT_SECTION_ASIDE = "Aside";
 export const TRANSACTION_STATUS_SUCCESS = "Payment received.";
 export const TRANSACTION_STATUS_SUCCESS_DETAILS =
-    "Thank you. You can now head over to your course and start learning.";
+    "Thank you. It is ready for you now.";
 export const TRANSACTION_STATUS_INITIATED = "Payment Not Yet Confirmed.";
 export const TRANSACTION_STATUS_FAILED = "Payment Failed.";
 export const TRANSACTION_STATUS_FAILED_DETAILS =
     "The payment service provider was unable to process your payment. Please go back and try again.";
-export const VISIT_COURSE_BUTTON = "Launch course";
+export const VISIT_COURSE_BUTTON = "Open it";
 export const VERIFY_PAYMENT_BUTTON = "Re-check Payment Status";
 export const PURCHASE_ID_HEADER = "Purchase ID";
 export const PAGE_HEADER_FEATURED = "Featured Content";
@@ -795,7 +793,7 @@ export const USER_DELETE_DIALOG_DESCRIPTION =
 export const USER_DELETE_DIALOG_MIGRATION_HEADING =
     "What will move to your account";
 export const USER_DELETE_DIALOG_MIGRATION_ITEM_PRODUCTS =
-    "Products, lessons, and pages created by this user will be reassigned to you.";
+    "Products, their lessons and items, and pages created by this user will be reassigned to you.";
 export const USER_DELETE_DIALOG_MIGRATION_ITEM_EMAIL =
     "Email templates, sequences, and deliveries created by this user will be reassigned to you.";
 export const USER_DELETE_DIALOG_MIGRATION_ITEM_AUDIENCE =
