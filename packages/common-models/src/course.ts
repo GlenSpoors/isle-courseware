@@ -40,6 +40,7 @@ export interface Course {
     // album, book, game, art, software, download or course (see Constants.ProductKind).
     kind?: string;
     audience?: string;
+    audienceGroups?: string[];
     hideAttendance?: boolean;
     gradeBands?: { grade: string; min: number; label?: string }[];
     // Set by the server when a post is limited and the reader only gets its intro.

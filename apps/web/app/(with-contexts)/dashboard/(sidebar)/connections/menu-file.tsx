@@ -190,7 +190,7 @@ export default function MenuFile() {
             </h2>
             <p className="text-sm text-muted-foreground">
                 If you keep a website as well, set the menu once, there. It publishes a file (site-frame.json: the format is in
-                apps/web/lib/menu-file.ts); bring it here, look at what changes, then update.
+                apps/web/lib/menu-file.ts); type the website&apos;s address, look at what changes, then update.
             </p>
             <fieldset className="space-y-2">
                 <legend className="sr-only">What to take</legend>
@@ -226,8 +226,8 @@ export default function MenuFile() {
             <div className="flex flex-wrap items-center gap-3">
                 <Input
                     className="min-w-[14rem] max-w-md flex-1"
-                    aria-label="Address of the menu file"
-                    placeholder="https://www.example.com/site-frame.json"
+                    aria-label="Address of the website, or of its menu file"
+                    placeholder="https://www.example.com"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                 />

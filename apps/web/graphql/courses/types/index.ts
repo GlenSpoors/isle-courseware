@@ -153,6 +153,7 @@ const courseType = new GraphQLObjectType({
         leadMagnet: { type: GraphQLBoolean },
         kind: { type: GraphQLString },
         audience: { type: GraphQLString },
+        audienceGroups: { type: new GraphQLList(GraphQLString) },
         gated: { type: GraphQLBoolean },
         details: { type: GraphQLJSONObject },
         brand: { type: GraphQLString },
@@ -221,6 +222,7 @@ const courseUpdateInput = new GraphQLInputObjectType({
         leadMagnet: { type: GraphQLBoolean },
         kind: { type: GraphQLString },
         audience: { type: GraphQLString },
+        audienceGroups: { type: new GraphQLList(GraphQLString) },
         // JSON text of the product details.
         details: { type: GraphQLString },
         brand: { type: GraphQLString },

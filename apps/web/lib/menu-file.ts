@@ -38,6 +38,12 @@ const text = (value: unknown, max: number) =>
         .trim()
         .slice(0, max);
 
+/** Where to read: a website's own address stands for the menu file it publishes. Anything longer is read as it is. */
+export function menuFileAt(address: string): string {
+    const url = new URL(address);
+    return url.pathname === "/" ? url.origin + "/site-frame.json" : address;
+}
+
 /** A web or email address, or a path on this site. Anything else (script addresses above all) is refused. */
 export function safeHref(value: unknown): string {
     const href = String(value ?? "").trim();

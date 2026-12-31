@@ -15,6 +15,7 @@ import { checkPermission, generateUniqueId } from "@courselit/utils";
 import { Constants, Email, Sequence } from "@courselit/common-models";
 import type { Event as SequenceEvent } from "@courselit/common-models";
 import CourseModel from "@models/Course";
+import CommunityModel from "@models/Community";
 import SequenceModel from "@models/Sequence";
 import {
     addRule,
@@ -1350,6 +1351,17 @@ export async function getSystemEmailTemplates({
     return templates;
 }
 
+/** The filter for the people a limited post is for; null when it goes to everyone subscribed. */
+async function readersFilter(ctx: GQLContext, post: { audience?: string; audienceGroups?: string[] }) {
+    if (post.audience === "members") return { name: "member", condition: "Is a member", value: "dummy-value" };
+    if (post.audience !== "group") return null;
+    const groups: any[] = await (CommunityModel as any)
+        .find({ domain: ctx.subdomain._id, communityId: { $in: Array.from(post.audienceGroups || []) }, deleted: false }, { communityId: 1, name: 1 })
+        .lean();
+    if (!groups.length) throw new Error("Choose who can read this post first: no group is ticked.");
+    return { name: "community", condition: "Member of", value: groups.map((g) => g.communityId).join(" | "), valueLabel: groups.map((g) => g.name).join(", ") };
+}
+
 /**
  * "Email this post": makes a DRAFT broadcast from a blog post. The post's own words are
  * carried over exactly (headings, paragraphs, lists, links, pictures); nothing is reworded.
@@ -1378,8 +1390,8 @@ export async function createBroadcastFromPost(
         title: post.title,
         markdown: proseMirrorToMarkdown(post.description),
         url: `${ctx.address}/blog/${post.slug}/${post.courseId}`,
-        // A post for members is emailed to members; anything else to everyone who is subscribed.
-        membersOnly: post.audience === "members",
+        // A post for members or for groups is emailed to them; anything else to everyone who is subscribed.
+        only: await readersFilter(ctx, post),
     });
 }
 
@@ -1406,6 +1418,7 @@ export async function createBrandPostEmail(
     }
     const title = String(subject || "").trim().slice(0, 200) || preview.title;
     const words = String(intro || "").trim().slice(0, 3000);
+    const only = await readersFilter(ctx, course as any);
     const names = chosen.length > 1 ? `${chosen.slice(0, -1).join(", ")} and ${chosen[chosen.length - 1]}` : chosen[0];
 
     const sequence = await createSequence(ctx, "broadcast", "system-5");
@@ -1449,8 +1462,8 @@ export async function createBrandPostEmail(
     (sequence as any).title = title;
     const brandFilter = { name: "brand", condition: "Has a product of", value: chosen.join(" | "), valueLabel: names };
     (sequence as any).filter =
-        course.audience === "members"
-            ? { aggregator: "and", filters: [brandFilter, { name: "member", condition: "Is a member", value: "dummy-value" }] }
+        only
+            ? { aggregator: "and", filters: [brandFilter, only] }
             : { aggregator: "or", filters: [brandFilter] };
     (sequence as any).markModified?.("emails");
     await (sequence as any).save();
@@ -1467,8 +1480,8 @@ export async function createBroadcastDraft(
         title,
         markdown,
         url,
-        membersOnly,
-    }: { title: string; markdown: string; url?: string; membersOnly?: boolean },
+        only,
+    }: { title: string; markdown: string; url?: string; only?: { name: string; condition: string; value: string; valueLabel?: string } | null },
 ): Promise<(Sequence & { creatorId: string }) | null> {
     checkIfAuthenticated(ctx);
 
@@ -1519,9 +1532,9 @@ ${markdown}`,
     email.content.content = blocks;
     email.subject = title;
     (sequence as any).title = title;
-    if (membersOnly) {
-        // The same "Members only" choice as on the broadcast screen (see the "member" filter).
-        (sequence as any).filter = { aggregator: "or", filters: [{ name: "member", condition: "Is a member", value: "dummy-value" }] };
+    if (only) {
+        // The same choices as on the broadcast screen (see the "member" and "community" filters).
+        (sequence as any).filter = { aggregator: "or", filters: [only] };
     }
     (sequence as any).markModified?.("emails");
     await (sequence as any).save();

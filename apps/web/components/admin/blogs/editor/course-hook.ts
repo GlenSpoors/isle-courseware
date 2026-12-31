@@ -10,6 +10,7 @@ type CourseWithAdminProps = Partial<
         published: boolean;
         privacy: string;
         audience: string;
+        audienceGroups: string[];
         tags: string[];
     }
 >;
@@ -45,6 +46,7 @@ export default function useCourse(
                     published,
                     privacy,
                     audience,
+                    audienceGroups,
                     tags,
                 }
             }

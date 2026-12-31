@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { UIConstants } from "@courselit/common-models";
 import { checkPermission } from "@courselit/utils";
 import { invalidateDomainCache } from "@/lib/domain-cache";
-import { applyFrame, parseFrame } from "@/lib/menu-file";
+import { applyFrame, menuFileAt, parseFrame } from "@/lib/menu-file";
 import { readOutside } from "@/lib/outside-fetch";
 import { PRIVATE_HEADERS as headers } from "@/lib/private-headers";
 import { fromOwnPage, personAsking, siteOf } from "@/lib/who";
@@ -10,7 +10,7 @@ import { error } from "@/services/logger";
 
 /**
  * Another website's menu and footer, brought into this site's header and footer (lib/menu-file.ts), for people who manage the site:
- *   POST { action: "read", url }                 the menu file at that address
+ *   POST { action: "read", url }                 the menu file at that address (or of the website at that address)
  *   POST { action: "preview"|"apply", frame, parts: { menu, socials, footer, look } }
  */
 const MAX_BYTES = 100_000;
@@ -36,15 +36,22 @@ export async function POST(req: NextRequest) {
         const input = JSON.parse(raw);
 
         if (input.action === "read") {
-            const url = String(input.url || "").trim();
-            if (!/^https?:\/\//i.test(url)) return refuse("Type the file's full address, starting with https://");
+            const typed = String(input.url || "").trim();
+            if (!/^https?:\/\//i.test(typed) || !URL.canParse(typed)) return refuse("Type the website's full address, starting with https://");
+            const url = menuFileAt(typed);
             let found: string;
             try {
                 found = await readOutside(url, MAX_BYTES, 10_000, "application/json");
             } catch (e: any) {
                 return refuse(`Could not read ${url}. ${e.message}`);
             }
-            return Response.json({ frame: file(JSON.parse(found)) }, { headers });
+            let read: unknown;
+            try {
+                read = JSON.parse(found);
+            } catch {
+                return refuse(`${url} is not a menu file. Give the website's own address, or the address of its site-frame.json.`);
+            }
+            return Response.json({ frame: file(read) }, { headers });
         }
         if (input.action !== "preview" && input.action !== "apply") return refuse("Not understood.");
 

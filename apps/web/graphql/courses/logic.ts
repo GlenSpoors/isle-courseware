@@ -1,7 +1,8 @@
 /**
  * Business logic for managing courses.
  */
-import { gatePost } from "@/lib/blog-audience";
+import { AUDIENCES, gatePost } from "@/lib/blog-audience";
+import CommunityModel from "@models/Community";
 import CourseModel from "@/models/Course";
 import {
     deleteProductDiscussionData,
@@ -422,7 +423,16 @@ export const updateCourse = async (
 
         if (key === "audience") {
             const wanted = String((courseData as any).audience ?? "");
-            course.audience = ["public", "subscribers", "members"].includes(wanted) ? (wanted as any) : "public";
+            course.audience = (AUDIENCES as readonly string[]).includes(wanted) ? (wanted as any) : "public";
+            continue;
+        }
+
+        if (key === "audienceGroups") {
+            const wanted = ((courseData as any).audienceGroups || []).slice(0, 50).map(String);
+            const real: any[] = wanted.length
+                ? await (CommunityModel as any).find({ domain: ctx.subdomain._id, communityId: { $in: wanted }, deleted: false }, { communityId: 1 }).lean()
+                : [];
+            course.audienceGroups = real.map((c) => c.communityId);
             continue;
         }
 

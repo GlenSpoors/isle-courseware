@@ -47,8 +47,10 @@ export const CourseSchema = new mongoose.Schema<InternalCourse>(
         },
         kind: { type: String, enum: Object.values(Constants.ProductKind) },
         // Blog posts only: who can read the whole post. public (default), subscribers (any signed-in account,
-        // which includes newsletter subscribers: the free email tier) or members (a paid membership).
-        audience: { type: String, enum: ["public", "subscribers", "members"] },
+        // which includes newsletter subscribers: the free email tier), members (a paid membership) or group (an active
+        // membership, paid or free, of one of the communities in audienceGroups).
+        audience: { type: String, enum: ["public", "subscribers", "members", "group"] },
+        audienceGroups: { type: [String], default: undefined },
         // This course's own grade bands (see apps/web/lib/grades.ts); empty = the site's bands.
         gradeBands: { type: mongoose.Schema.Types.Mixed },
         // Staff can switch off students seeing their own attendance for this course (visible by default).

@@ -15,6 +15,7 @@ import {
 import { AddressContext } from "@components/contexts";
 import LoadingScreen from "@components/admin/loading-screen";
 import Share from "./share";
+import { useCommunities } from "@/hooks/use-communities";
 
 interface PublishProps {
     id: string;
@@ -26,6 +27,8 @@ export default function Publish({ id }: PublishProps) {
     const [published, setPublished] = useState(course?.published);
     const [privacy, setPrivacy] = useState(course?.privacy);
     const [audienceNow, setAudienceNow] = useState(course?.audience || "public");
+    const [groupsNow, setGroupsNow] = useState<string[]>(course?.audienceGroups || []);
+    const { communities } = useCommunities(1, 1000);
     const [loading, setLoading] = useState(false);
     const { toast } = useToast();
 
@@ -34,6 +37,7 @@ export default function Publish({ id }: PublishProps) {
             setPublished(course.published);
             setPrivacy(course.privacy);
             setAudienceNow(course.audience || "public");
+            setGroupsNow(course.audienceGroups || []);
         }
     }, [course]);
 
@@ -105,7 +109,24 @@ export default function Publish({ id }: PublishProps) {
         ["public", "Everyone", "Anyone can read the whole post."],
         ["subscribers", "Subscribers", "Free: anyone with an account (including newsletter subscribers) reads it all; everyone else sees the intro and a subscribe box."],
         ["members", "Members", "Only people with a paid membership read it all; everyone else sees the intro."],
+        ["group", "Chosen groups", "Only people with one of the memberships ticked below read it all; everyone else sees the intro."],
     ];
+    const setGroups = async (ids: string[]) => {
+        const before = groupsNow;
+        setGroupsNow(ids); // shown at once, put back if it could not be saved
+        const response = await saveSettings(`
+            mutation {
+                course: updateCourse(courseData: {
+                    id: "${course!.courseId}"
+                    audienceGroups: ${JSON.stringify(ids)}
+                }) {
+                    courseId,
+                    audienceGroups
+                }
+            }
+        `);
+        setGroupsNow(response ? response.audienceGroups || [] : before);
+    };
     const setAudience = async (value: string) => {
         const query = `
             mutation {
@@ -165,7 +186,7 @@ export default function Publish({ id }: PublishProps) {
                         Now:{" "}
                         <span className="font-semibold">
                             {isListed
-                                ? "Listed (shown on the Blog page)"
+                                ? "Listed (shown on the Blog page, and on your website if it shows this blog)"
                                 : "Unlisted (only people with the link)"}
                         </span>
                     </p>
@@ -196,6 +217,24 @@ export default function Publish({ id }: PublishProps) {
                         </Button>
                     ))}
                 </div>
+                {audienceNow === "group" && (
+                    <fieldset className="mt-3 rounded-md border p-3" data-testid="audience-groups">
+                        <legend className="px-1 text-sm font-semibold">Which groups</legend>
+                        {communities.map((c) => (
+                            <label key={c.communityId} className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    disabled={loading}
+                                    checked={groupsNow.includes(c.communityId)}
+                                    onChange={(e) => setGroups(e.target.checked ? [...groupsNow, c.communityId] : groupsNow.filter((id) => id !== c.communityId))}
+                                />
+                                {c.name}
+                            </label>
+                        ))}
+                        {!communities.length && <p className="text-sm">There are no memberships yet. Make one first (Memberships).</p>}
+                        {!!communities.length && !groupsNow.length && <p className="text-sm text-amber-700">Nothing is ticked, so only you and the other writers can read it.</p>}
+                    </fieldset>
+                )}
             </div>
             <Share id={course.courseId as string} />
         </div>

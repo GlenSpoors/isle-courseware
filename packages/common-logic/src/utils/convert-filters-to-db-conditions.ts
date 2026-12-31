@@ -175,7 +175,9 @@ export async function convertFiltersToDBConditions({
                 {
                     domain,
                     entityType: Constants.MembershipEntityType.COMMUNITY,
-                    entityId: value,
+                    // One community, or several as "id | id". Someone whose membership has ended is not a member.
+                    entityId: { $in: String(value).split(" | ") },
+                    status: Constants.MembershipStatus.ACTIVE,
                 },
                 {
                     userId: 1,

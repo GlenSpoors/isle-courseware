@@ -80,7 +80,7 @@ function BrandEmail({
                 Like a Substack notification: the post&apos;s title, picture, your few words and a button to read it, to
                 everyone who bought a product of the ticked brands or has a membership that includes them. Each person
                 gets it once, however many of the brands they are connected to, and only people subscribed to emails.
-                {info.audience === "members" ? " This post is for members, so only members among them get it." : ""} It
+                {info.audience === "members" ? " This post is for members, so only members among them get it." : info.audience === "group" ? " This post is for chosen groups, so only people in those groups get it." : ""} It
                 opens as a draft: check who it goes to, then send or schedule it.
             </p>
             {all.length ? (

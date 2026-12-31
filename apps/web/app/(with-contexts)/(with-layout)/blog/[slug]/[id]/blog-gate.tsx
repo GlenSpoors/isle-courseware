@@ -42,9 +42,9 @@ export default function BlogGate({ audience, backend, returnTo }: { audience: st
 
     return (
         <div className="mt-4 rounded-md border p-4" data-testid="blog-gate">
-            {audience === "members" ? (
+            {audience === "members" || audience === "group" ? (
                 <>
-                    <p className="font-semibold">The rest of this post is for members.</p>
+                    <p className="font-semibold">{audience === "group" ? "The rest of this post is for some members only." : "The rest of this post is for members."}</p>
                     <p className="mt-1 text-sm">
                         Already a member? <a className="underline" href={signIn}>Sign in</a> to read it. Otherwise see the <a className="underline" href="/products">memberships</a>.
                     </p>
