@@ -18,8 +18,9 @@ interface EmailAnalyticsProps {
 
 interface AnalyticsData {
     totalEmailsSent: number;
-    openRate: number;
-    clickThroughRate: number;
+    // null: this site does not record who opens emails or follows their links.
+    openRate: number | null;
+    clickThroughRate: number | null;
     clickToOpenRate: number;
 }
 
@@ -61,8 +62,9 @@ export default function EmailAnalytics({ sequence }: EmailAnalyticsProps) {
                     response;
 
                 // Calculate CTOR (Click-to-Open Rate) = CTR / Open Rate
-                const clickToOpenRate =
-                    openRate > 0 ? (clickThroughRate / openRate) * 100 : 0;
+                const clickToOpenRate = openRate
+                    ? (clickThroughRate / openRate) * 100
+                    : 0;
 
                 setAnalytics({
                     totalEmailsSent,
@@ -191,73 +193,84 @@ export default function EmailAnalytics({ sequence }: EmailAnalyticsProps) {
                             </div>
                         </div>
 
-                        <div className="text-center">
-                            <div className="flex items-center justify-center gap-1 mb-1">
-                                <div className="text-xs text-muted-foreground">
-                                    Open Rate
+                        {analytics.openRate !== null && (
+                            <>
+                                <div className="text-center">
+                                    <div className="flex items-center justify-center gap-1 mb-1">
+                                        <div className="text-xs text-muted-foreground">
+                                            Open Rate
+                                        </div>
+                                        <Tooltip>
+                                            <TooltipTrigger>
+                                                <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>
+                                                    Percentage of recipients who
+                                                    opened the email
+                                                </p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
+                                    <div className="text-2xl font-bold">
+                                        {analytics.openRate.toFixed(1)}%
+                                    </div>
                                 </div>
-                                <Tooltip>
-                                    <TooltipTrigger>
-                                        <HelpCircle className="h-3 w-3 text-muted-foreground" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>
-                                            Percentage of recipients who opened
-                                            the email
-                                        </p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </div>
-                            <div className="text-2xl font-bold">
-                                {analytics.openRate.toFixed(1)}%
-                            </div>
-                        </div>
 
-                        <div className="text-center">
-                            <div className="flex items-center justify-center gap-1 mb-1">
-                                <div className="text-xs text-muted-foreground">
-                                    Click Rate
+                                <div className="text-center">
+                                    <div className="flex items-center justify-center gap-1 mb-1">
+                                        <div className="text-xs text-muted-foreground">
+                                            Click Rate
+                                        </div>
+                                        <Tooltip>
+                                            <TooltipTrigger>
+                                                <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>
+                                                    Percentage of recipients who
+                                                    clicked a link in the email
+                                                </p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
+                                    <div className="text-2xl font-bold">
+                                        {analytics.clickThroughRate?.toFixed(1)}
+                                        %
+                                    </div>
                                 </div>
-                                <Tooltip>
-                                    <TooltipTrigger>
-                                        <HelpCircle className="h-3 w-3 text-muted-foreground" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>
-                                            Percentage of recipients who clicked
-                                            a link in the email
-                                        </p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </div>
-                            <div className="text-2xl font-bold">
-                                {analytics.clickThroughRate.toFixed(1)}%
-                            </div>
-                        </div>
 
-                        <div className="text-center">
-                            <div className="flex items-center justify-center gap-1 mb-1">
-                                <div className="text-xs text-muted-foreground">
-                                    Click-to-Open
+                                <div className="text-center">
+                                    <div className="flex items-center justify-center gap-1 mb-1">
+                                        <div className="text-xs text-muted-foreground">
+                                            Click-to-Open
+                                        </div>
+                                        <Tooltip>
+                                            <TooltipTrigger>
+                                                <HelpCircle className="h-3 w-3 text-muted-foreground" />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>
+                                                    Percentage of email openers
+                                                    who clicked a link
+                                                </p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </div>
+                                    <div className="text-2xl font-bold">
+                                        {analytics.clickToOpenRate.toFixed(1)}%
+                                    </div>
                                 </div>
-                                <Tooltip>
-                                    <TooltipTrigger>
-                                        <HelpCircle className="h-3 w-3 text-muted-foreground" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>
-                                            Percentage of email openers who
-                                            clicked a link
-                                        </p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </div>
-                            <div className="text-2xl font-bold">
-                                {analytics.clickToOpenRate.toFixed(1)}%
-                            </div>
-                        </div>
+                            </>
+                        )}
                     </div>
                 </TooltipProvider>
+                {analytics.openRate === null && (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                        This site does not record who opens emails or follows
+                        their links.
+                    </p>
+                )}
             </div>
 
             <SubscribersList sequenceId={sequence.sequenceId} />

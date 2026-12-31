@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import DashboardContent from "@components/admin/dashboard-content";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@courselit/components-library";
 import { UIConstants } from "@courselit/common-models";
+import { checkPermission } from "@courselit/utils";
+import { ProfileContext } from "@components/contexts";
 import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
 import { TOAST_TITLE_ERROR, TOAST_TITLE_SUCCESS } from "@ui-config/strings";
 import { PRODUCT_KINDS, kindLabel, kindOf } from "@/lib/product-kinds";
@@ -19,12 +21,17 @@ const QUERY = `
         products: getProducts(page: 1, limit: 500, filterBy: [COURSE, MEDIA]) {
             courseId title slug type kind brand published privacy
             customers
+            creatorId
+            user { name email }
             defaultPaymentPlan
             paymentPlans { planId type oneTimeAmount emiAmount emiTotalInstallments subscriptionMonthlyAmount subscriptionYearlyAmount }
             lessons { lessonId published }
         }
     }
 `;
+
+type Person = { userId?: string; name?: string; email?: string };
+const nameOf = (p?: Person) => p?.name || p?.email || "";
 
 type Row = {
     courseId: string;
@@ -35,6 +42,8 @@ type Row = {
     published: boolean;
     privacy: string;
     customers?: number;
+    creatorId: string;
+    user?: Person;
     defaultPaymentPlan?: string;
     paymentPlans?: any[];
     lessons?: { lessonId: string; published?: boolean }[];
@@ -67,7 +76,7 @@ const issuesOf = (row: Row): string[] => {
     return issues;
 };
 
-type SortKey = "title" | "kind" | "brand" | "status" | "items" | "issues";
+type SortKey = "title" | "kind" | "brand" | "owner" | "status" | "items" | "issues";
 
 /**
  * Every product on one page, to review what is published and visible, spot what
@@ -76,6 +85,8 @@ type SortKey = "title" | "kind" | "brand" | "status" | "items" | "issues";
 export default function ReviewProductsPage() {
     const { toast } = useToast();
     const fetch = useGraphQLFetch();
+    const { profile } = useContext(ProfileContext);
+    const mayChangeOwner = checkPermission(profile?.permissions ?? [], [permissions.manageAnyCourse]);
     const [rows, setRows] = useState<Row[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -83,7 +94,10 @@ export default function ReviewProductsPage() {
     const [search, setSearch] = useState("");
     const [kind, setKind] = useState("");
     const [brand, setBrand] = useState("");
+    const [owner, setOwner] = useState("");
     const [status, setStatus] = useState("");
+    // Who a product can be given to; empty for someone who manages only their own products.
+    const [people, setPeople] = useState<Person[]>([]);
     const [issuesOnly, setIssuesOnly] = useState(false);
     const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "title", down: false });
     const [bulkBrand, setBulkBrand] = useState("");
@@ -101,11 +115,21 @@ export default function ReviewProductsPage() {
 
     useEffect(() => {
         void load();
+        if (mayChangeOwner) {
+            fetch.setPayload({ query: "query { people: getProductOwners { userId name email } }" }).build().exec()
+                .then((r: any) => setPeople(r?.people ?? []))
+                .catch((err: any) => toast({ title: TOAST_TITLE_ERROR, description: err.message, variant: "destructive" }));
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const brands = useMemo(
         () => Array.from(new Set(rows.map((r) => r.brand).filter(Boolean))).sort() as string[],
+        [rows],
+    );
+
+    const owners = useMemo(
+        () => Array.from(new Map(rows.map((r) => [r.creatorId, nameOf(r.user) || "(unknown)"]))).sort((a, b) => a[1].localeCompare(b[1])),
         [rows],
     );
 
@@ -115,6 +139,7 @@ export default function ReviewProductsPage() {
             if (needle && !row.title.toLowerCase().includes(needle)) return false;
             if (kind && kindOf(row) !== kind) return false;
             if (brand && (row.brand ?? "") !== (brand === "-" ? "" : brand)) return false;
+            if (owner && row.creatorId !== owner) return false;
             if (status === "published" && !row.published) return false;
             if (status === "draft" && row.published) return false;
             if (status === "invisible" && !(row.published && row.privacy.toLowerCase() !== "public")) return false;
@@ -125,6 +150,7 @@ export default function ReviewProductsPage() {
             switch (sort.key) {
                 case "kind": return kindOf(row);
                 case "brand": return (row.brand ?? "").toLowerCase();
+                case "owner": return nameOf(row.user).toLowerCase();
                 case "status": return `${row.published ? 1 : 0}${row.privacy}`;
                 case "items": return row.lessons?.filter((l) => l.published).length ?? 0;
                 case "issues": return issuesOf(row).length;
@@ -136,7 +162,7 @@ export default function ReviewProductsPage() {
             const result = x < y ? -1 : x > y ? 1 : 0;
             return sort.down ? -result : result;
         });
-    }, [rows, search, kind, brand, status, issuesOnly, sort]);
+    }, [rows, search, kind, brand, owner, status, issuesOnly, sort]);
 
     const toggleSort = (key: SortKey) =>
         setSort((s) => (s.key === key ? { key, down: !s.down } : { key, down: false }));
@@ -222,6 +248,12 @@ export default function ReviewProductsPage() {
                             <option key={b} value={b}>{b}</option>
                         ))}
                     </select>
+                    <select aria-label="Filter by owner" className="h-8 rounded border border-black bg-white px-2" value={owner} onChange={(e) => setOwner(e.target.value)}>
+                        <option value="">All owners</option>
+                        {owners.map(([id, name]) => (
+                            <option key={id} value={id}>{name}</option>
+                        ))}
+                    </select>
                     <select aria-label="Filter by status" className="h-8 rounded border border-black bg-white px-2" value={status} onChange={(e) => setStatus(e.target.value)}>
                         <option value="">Any status</option>
                         <option value="published">Published</option>
@@ -248,6 +280,14 @@ export default function ReviewProductsPage() {
                     </select>
                     <Input aria-label="Brand to set" placeholder="Brand" className="h-8 w-32" value={bulkBrand} onChange={(e) => setBulkBrand(e.target.value)} />
                     <Button size="sm" variant="outline" disabled={!selected.length || busy} onClick={() => void apply("brand: $brand", { brand: bulkBrand.trim() }, ", $brand: String")}>Set brand</Button>
+                    {mayChangeOwner && (
+                        <select aria-label="Set owner" className="h-8 rounded border border-black bg-white px-2" disabled={!selected.length || busy} value="" onChange={(e) => e.target.value && void apply("creatorId: $owner", { owner: e.target.value }, ", $owner: String")}>
+                            <option value="">Set owner…</option>
+                            {people.map((p) => (
+                                <option key={p.userId} value={p.userId}>{p.name && p.email ? `${p.name} (${p.email})` : nameOf(p)}</option>
+                            ))}
+                        </select>
+                    )}
                 </div>
 
                 <div className="overflow-x-auto rounded-md border border-black bg-white text-black">
@@ -265,6 +305,7 @@ export default function ReviewProductsPage() {
                                 <th className="p-2">{head("Title", "title")}</th>
                                 <th className="p-2">{head("Kind", "kind")}</th>
                                 <th className="p-2">{head("Brand", "brand")}</th>
+                                <th className="p-2">{head("Owner", "owner")}</th>
                                 <th className="p-2">{head("Status", "status")}</th>
                                 <th className="p-2">Price</th>
                                 <th className="p-2">{head("Items", "items")}</th>
@@ -274,10 +315,10 @@ export default function ReviewProductsPage() {
                         </thead>
                         <tbody className="divide-y">
                             {loading && (
-                                <tr><td className="p-3 text-black" colSpan={9}>Loading…</td></tr>
+                                <tr><td className="p-3 text-black" colSpan={10}>Loading…</td></tr>
                             )}
                             {!loading && shown.length === 0 && (
-                                <tr><td className="p-3 text-black" colSpan={9}>No products match.</td></tr>
+                                <tr><td className="p-3 text-black" colSpan={10}>No products match.</td></tr>
                             )}
                             {shown.map((row) => {
                                 const issues = issuesOf(row);
@@ -300,6 +341,7 @@ export default function ReviewProductsPage() {
                                         </td>
                                         <td className="p-2">{kindLabel(kindOf(row))}</td>
                                         <td className="p-2">{row.brand || <span className="text-black">-</span>}</td>
+                                        <td className="p-2" title={row.user?.email}>{nameOf(row.user) || "-"}</td>
                                         <td className="p-2">
                                             <span className={`rounded border px-1.5 text-xs ${row.published ? "border-black" : "border-dashed"}`}>
                                                 {row.published ? "Published" : "Draft"}

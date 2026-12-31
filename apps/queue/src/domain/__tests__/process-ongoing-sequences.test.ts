@@ -1191,6 +1191,56 @@ describe("processOngoingSequence", () => {
             await EmailDelivery.deleteMany({});
         }, 15000);
 
+        it("sends an email with no pixel and its own links when EMAIL_TRACKING is off", async () => {
+            const ongoingSeq = await OngoingSequenceModel.create({
+                domain: testDomain._id,
+                sequenceId: TEST_SEQUENCE_ID,
+                userId: TEST_USER_ID,
+                nextEmailScheduledTime: Date.now() - 1000,
+                retryCount: 0,
+                sentEmailIds: [],
+            });
+
+            // Get fresh references
+            const freshDomain = await (DomainModel.findById as any)(
+                testDomain._id,
+            );
+            const freshSequence = await (SequenceModel.findOne as any)({
+                sequenceId: TEST_SEQUENCE_ID,
+            });
+            const freshUser = await (UserModel.findOne as any)({
+                userId: TEST_USER_ID,
+            });
+            const freshCreator = await (UserModel.findOne as any)({
+                userId: TEST_CREATOR_ID,
+            });
+
+            if (!freshDomain || !freshSequence || !freshUser || !freshCreator) {
+                throw new Error("Failed to get fresh references");
+            }
+
+            jest.spyOn(queries, "getDomain").mockResolvedValue(freshDomain);
+            jest.spyOn(queries, "getSequence").mockResolvedValue(
+                freshSequence as any,
+            );
+            jest.spyOn(queries, "getUser")
+                .mockResolvedValueOnce(freshUser as any)
+                .mockResolvedValueOnce(freshCreator as any);
+
+            process.env.EMAIL_TRACKING = "off";
+            try {
+                await processOngoingSequence(ongoingSeq._id as any);
+            } finally {
+                delete process.env.EMAIL_TRACKING;
+            }
+            const html = mockedSendMail.mock.calls[0][0].html;
+            expect(html).toMatch(/^<!DOCTYPE html/);
+            expect(html).not.toMatch(/api\/track|Pixel/);
+
+            await OngoingSequenceModel.deleteOne({ _id: ongoingSeq._id });
+            await EmailDelivery.deleteMany({});
+        }, 15000);
+
         it("should include tracking pixel in rendered email", async () => {
             // Spy on renderEmailToHtml before calling processOngoingSequence
             const emailEditorModule = await import("@courselit/email-editor");

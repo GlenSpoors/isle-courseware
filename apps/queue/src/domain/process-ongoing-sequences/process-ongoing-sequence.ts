@@ -191,56 +191,44 @@ async function attemptMailSending({
     if (!email.content) {
         return;
     }
-    // const content = email.content;
-    const pixelPayload = {
-        userId: user.userId,
-        sequenceId: ongoingSequence.sequenceId,
-        emailId: email.emailId,
-    };
-    const pixelToken = jwtUtils.generateToken(
-        pixelPayload,
-        process.env.PIXEL_SIGNING_SECRET,
-        "365d",
-    );
-    const pixelUrl = `${getSiteUrl(domain)}/api/track/open?d=${pixelToken}`;
-    const emailContentWithPixel: EmailType = {
-        content: [
-            ...email.content.content,
-            {
-                blockType: "image",
-                settings: {
-                    src: pixelUrl,
-                    width: "1px",
-                    height: "1px",
-                    alt: "CourseLit Pixel",
-                },
-            },
-        ],
-        style: email.content.style,
-        meta: email.content.meta,
-    };
-
+    const tracked = process.env.EMAIL_TRACKING !== "off";
     const content = await liquidEngine.parseAndRender(
         await renderEmailToHtml({
-            email: emailContentWithPixel,
+            email: {
+                content: tracked
+                    ? [
+                          ...email.content.content,
+                          pixelBlock(
+                              email.emailId,
+                              user.userId,
+                              ongoingSequence.sequenceId,
+                              domain,
+                          ),
+                      ]
+                    : email.content.content,
+                style: email.content.style,
+                meta: email.content.meta,
+            },
         }),
         templatePayload,
     );
 
-    const contentWithTrackedLinks = transformLinksForClickTracking(
-        content,
-        user.userId,
-        ongoingSequence.sequenceId,
-        email.emailId,
-        domain,
-    );
+    const html = tracked
+        ? transformLinksForClickTracking(
+              content,
+              user.userId,
+              ongoingSequence.sequenceId,
+              email.emailId,
+              domain,
+          )
+        : content;
 
     try {
         await sendMail({
             from,
             to,
             subject,
-            html: contentWithTrackedLinks,
+            html,
         });
         // @ts-ignore - Mongoose type compatibility issue
         await EmailDelivery.create({
@@ -280,6 +268,29 @@ async function attemptMailSending({
         });
         throw err;
     }
+}
+
+/** A 1×1 picture that tells the site the email was opened. */
+function pixelBlock(
+    emailId: string,
+    userId: string,
+    sequenceId: string,
+    domain: DomainDocument,
+): EmailType["content"][number] {
+    const pixelToken = jwtUtils.generateToken(
+        { userId, sequenceId, emailId },
+        process.env.PIXEL_SIGNING_SECRET,
+        "365d",
+    );
+    return {
+        blockType: "image",
+        settings: {
+            src: `${getSiteUrl(domain)}/api/track/open?d=${pixelToken}`,
+            width: "1px",
+            height: "1px",
+            alt: "CourseLit Pixel",
+        },
+    };
 }
 
 function transformLinksForClickTracking(

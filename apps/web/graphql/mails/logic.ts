@@ -976,12 +976,15 @@ export async function getSequenceOpenRate({
 }: {
     ctx: GQLContext;
     sequenceId: string;
-}): Promise<number> {
+}): Promise<number | null> {
     checkIfAuthenticated(ctx);
 
     if (!checkPermission(ctx.user.permissions, [permissions.manageUsers])) {
         throw new Error(responses.action_not_allowed);
     }
+
+    // Nothing is recorded, so there is no rate to give.
+    if (process.env.EMAIL_TRACKING === "off") return null;
 
     const sequence = await SequenceModel.findOne({
         domain: ctx.subdomain._id,
@@ -1027,12 +1030,15 @@ export async function getSequenceClickThroughRate({
 }: {
     ctx: GQLContext;
     sequenceId: string;
-}): Promise<number> {
+}): Promise<number | null> {
     checkIfAuthenticated(ctx);
 
     if (!checkPermission(ctx.user.permissions, [permissions.manageUsers])) {
         throw new Error(responses.action_not_allowed);
     }
+
+    // Nothing is recorded, so there is no rate to give.
+    if (process.env.EMAIL_TRACKING === "off") return null;
 
     const sequence = await SequenceModel.findOne({
         domain: ctx.subdomain._id,

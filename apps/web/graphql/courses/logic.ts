@@ -365,6 +365,29 @@ export const duplicateCourse = async (id: string, ctx: GQLContext) => {
     return copy;
 };
 
+const canOwnProducts = {
+    active: true,
+    permissions: { $in: [permissions.manageCourse, permissions.manageAnyCourse] },
+};
+
+/** The people a product can belong to: those who may manage products. For people who manage every product. */
+export async function getProductOwners(ctx: GQLContext) {
+    checkIfAuthenticated(ctx);
+    if (!checkPermission(ctx.user.permissions, [permissions.manageAnyCourse])) {
+        throw new Error(responses.action_not_allowed);
+    }
+    return UserModel.find({ domain: ctx.subdomain._id, ...canOwnProducts }).sort({ name: 1, email: 1 }).limit(200);
+}
+
+async function checkNewOwner(userId: string, ctx: GQLContext) {
+    if (!checkPermission(ctx.user.permissions, [permissions.manageAnyCourse])) {
+        throw new Error(responses.action_not_allowed);
+    }
+    if (!(await UserModel.exists({ domain: ctx.subdomain._id, userId, ...canOwnProducts }))) {
+        throw new Error("The owner must be someone who can manage products.");
+    }
+}
+
 export const updateCourse = async (
     courseData: Partial<InternalCourse & { id: string }>,
     ctx: GQLContext,
@@ -387,6 +410,7 @@ export const updateCourse = async (
         }
     }
 
+    const ownerBefore = course.creatorId;
     const mediaIdsMarkedForDeletion: string[] = [];
     if (Object.prototype.hasOwnProperty.call(courseData, "description")) {
         const nextDescription = (courseData.description ?? "") as string;
@@ -424,6 +448,12 @@ export const updateCourse = async (
         if (key === "audience") {
             const wanted = String((courseData as any).audience ?? "");
             course.audience = (AUDIENCES as readonly string[]).includes(wanted) ? (wanted as any) : "public";
+            continue;
+        }
+
+        if (key === "creatorId") {
+            await checkNewOwner(String(courseData.creatorId), ctx);
+            course.creatorId = String(courseData.creatorId);
             continue;
         }
 
@@ -533,8 +563,15 @@ export const updateCourse = async (
     }
     await PageModel.updateOne(
         { entityId: course.courseId, domain: ctx.subdomain._id },
-        { $set: { name: course.title } },
+        { $set: { name: course.title, ...(course.creatorId !== ownerBefore ? { creatorId: course.creatorId } : {}) } },
     );
+    if (course.creatorId !== ownerBefore) {
+        // The rights to a lesson's file follow the lesson's own creator.
+        await LessonModel.updateMany(
+            { domain: ctx.subdomain._id, courseId: course.courseId, creatorId: ownerBefore },
+            { $set: { creatorId: course.creatorId } },
+        );
+    }
     // A published product (or one whose brand changed) goes to the members of memberships that include it.
     if (
         Object.prototype.hasOwnProperty.call(courseData, "published") ||

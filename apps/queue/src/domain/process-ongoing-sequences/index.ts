@@ -50,7 +50,7 @@ export function startSequenceWorker() {
 }
 
 export async function processOngoingSequences(): Promise<void> {
-    if (!process.env.PIXEL_SIGNING_SECRET) {
+    if (process.env.EMAIL_TRACKING !== "off" && !process.env.PIXEL_SIGNING_SECRET) {
         throw new Error(
             "PIXEL_SIGNING_SECRET environment variable is not defined",
         );

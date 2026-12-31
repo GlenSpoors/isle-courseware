@@ -205,6 +205,8 @@ const courseInputType = new GraphQLInputObjectType({
 const courseUpdateInput = new GraphQLInputObjectType({
     name: "CourseUpdateInput",
     fields: {
+        // The person the product belongs to; only people who manage every product may change it.
+        creatorId: { type: GraphQLString },
         id: { type: new GraphQLNonNull(GraphQLString) },
         title: { type: GraphQLString },
         slug: { type: GraphQLString },

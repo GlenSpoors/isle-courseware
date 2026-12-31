@@ -16,6 +16,7 @@ import {
     getMembers,
     getProducts,
     getProductsCount,
+    getProductOwners,
     getCourseCertificateTemplate,
 } from "./logic";
 import GQLContext from "../../models/GQLContext";
@@ -37,6 +38,10 @@ const courseFilters = new GraphQLEnumType({
 });
 
 export default {
+    getProductOwners: {
+        type: new GraphQLList(userTypes.userType),
+        resolve: (_: any, __: any, context: GQLContext) => getProductOwners(context),
+    },
     getCourse: {
         type: types.courseType,
         args: {

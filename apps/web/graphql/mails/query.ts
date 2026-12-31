@@ -103,7 +103,7 @@ const queries = {
         ) => getEmailSentCount({ ctx: context, sequenceId }),
     },
     getSequenceOpenRate: {
-        type: new GraphQLNonNull(GraphQLFloat),
+        type: GraphQLFloat,
         args: {
             sequenceId: { type: new GraphQLNonNull(GraphQLString) },
         },
@@ -114,7 +114,7 @@ const queries = {
         ) => getSequenceOpenRate({ ctx: context, sequenceId }),
     },
     getSequenceClickThroughRate: {
-        type: new GraphQLNonNull(GraphQLFloat),
+        type: GraphQLFloat,
         args: {
             sequenceId: { type: new GraphQLNonNull(GraphQLString) },
         },
