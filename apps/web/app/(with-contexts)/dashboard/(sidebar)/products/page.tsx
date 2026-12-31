@@ -1,6 +1,7 @@
 "use client";
 
 import { PRODUCT_KINDS, kindLabel, kindOf } from "@/lib/product-kinds";
+import { kindIcon } from "@/components/kind-icon";
 import DashboardContent from "@components/admin/dashboard-content";
 import { SiteInfoContext } from "@components/contexts";
 import { Constants, Course, UIConstants } from "@courselit/common-models";
@@ -21,8 +22,6 @@ import {
     getSymbolFromCurrency,
 } from "@courselit/components-library";
 import {
-    Download,
-    BookOpen,
     Users,
     Eye,
     EyeOff,
@@ -74,11 +73,7 @@ function ProductCard({ product }: { product: DashboardCourse }) {
                 <ContentCardHeader>{product.title}</ContentCardHeader>
                 <div className="flex items-center justify-between gap-2 mb-4">
                     <Badge variant="outline">
-                        {kindOf(product) === "course" ? (
-                            <BookOpen className="h-4 w-4 mr-1" />
-                        ) : (
-                            <Download className="h-4 w-4 mr-1" />
-                        )}
+                        {kindIcon(kindOf(product), "h-4 w-4 mr-1")}
                         {kindLabel(kindOf(product))}
                     </Badge>
                     <div className="flex items-center gap-2">

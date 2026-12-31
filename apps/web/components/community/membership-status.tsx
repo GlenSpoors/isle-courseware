@@ -57,7 +57,9 @@ export default function MembershipStatus({
                 status: joinCommunity(
                     id: $id
                     joiningReason: $joiningReason
-                ) 
+                ) {
+                    status
+                }
             }
         `;
         try {
@@ -80,7 +82,7 @@ export default function MembershipStatus({
                     title: TOAST_TITLE_SUCCESS,
                     description: `Your request to join has been sent.`,
                 });
-                setInnerStatus(response.status);
+                setInnerStatus(response.status.status);
             } else {
                 toast({
                     title: TOAST_TITLE_ERROR,
@@ -88,7 +90,11 @@ export default function MembershipStatus({
                 });
             }
         } catch (error) {
-            console.error("Error updating community:", error);
+            toast({
+                title: TOAST_TITLE_ERROR,
+                description: (error as Error).message,
+                variant: "destructive",
+            });
         } finally {
             setLoading(false);
         }

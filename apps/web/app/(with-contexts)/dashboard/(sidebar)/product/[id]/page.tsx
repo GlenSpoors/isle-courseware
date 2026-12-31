@@ -66,6 +66,7 @@ import { TIME_RANGES } from "@ui-config/constants";
 import SalesCard from "../../overview/sales-card";
 import { appendCourseViewerSessionParamsToHref } from "@/lib/course-viewer-session-params";
 import { kindLabel, kindOf } from "@/lib/product-kinds";
+import { kindIcon } from "@/components/kind-icon";
 const { permissions } = UIConstants;
 
 const { ActivityType } = Constants;
@@ -151,11 +152,7 @@ export default function DashboardPage() {
                             {product ? (
                                 <>
                                     <Badge variant="secondary">
-                                        {kindOf(product) === "course" ? (
-                                            <BookOpen className="h-4 w-4 mr-1" />
-                                        ) : (
-                                            <Download className="h-4 w-4 mr-1" />
-                                        )}
+                                        {kindIcon(kindOf(product), "h-4 w-4 mr-1")}
                                         {kindLabel(kindOf(product))}
                                     </Badge>
                                     <Badge variant="outline">
@@ -418,7 +415,7 @@ export default function DashboardPage() {
                             entityId={productId}
                         />
                     </>
-                ) : (
+                ) : product && kindOf(product) === "download" ? (
                     <MetricCard
                         title="Downloads"
                         icon={
@@ -428,7 +425,7 @@ export default function DashboardPage() {
                         duration={timeRange}
                         entityId={productId}
                     />
-                )}
+                ) : null}
             </div>
 
             {product && <PlaysCard product={product} />}

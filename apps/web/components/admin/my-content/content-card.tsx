@@ -8,9 +8,9 @@ import {
     ContentCardHeader,
 } from "@courselit/components-library";
 import { Constants } from "@courselit/common-models";
-import { BadgeCheck, Download } from "lucide-react";
-import { BookOpen } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { isMedia, kindLabel, kindOf } from "@/lib/product-kinds";
+import { kindIcon } from "@/components/kind-icon";
 import { Badge } from "@components/ui/badge";
 
 interface ContentCardProps {
@@ -50,11 +50,7 @@ export function MyContentCard({ item }: ContentCardProps) {
                 {entityType.toLowerCase() === Constants.CourseType.COURSE ? (
                     <div className="flex justify-between">
                         <Badge variant="secondary">
-                            {entity.type === Constants.CourseType.COURSE ? (
-                                <BookOpen className="h-4 w-4 mr-1" />
-                            ) : (
-                                <Download className="h-4 w-4 mr-1" />
-                            )}
+                            {kindIcon(kindOf(entity), "h-4 w-4 mr-1")}
                             {kindLabel(kindOf(entity))}
                         </Badge>
                         {entity.elsewhere?.length ? (

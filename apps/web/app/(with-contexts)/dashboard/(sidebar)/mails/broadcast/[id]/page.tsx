@@ -415,7 +415,14 @@ export default function Page(props: {
                     emails {
                         emailId,
                         templateId,
-                        content,
+                        content {
+                            content {
+                                blockType,
+                                settings
+                            },
+                            style,
+                            meta
+                        },
                         subject,
                         delayInMillis,
                         published

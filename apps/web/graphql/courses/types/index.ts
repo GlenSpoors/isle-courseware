@@ -163,7 +163,8 @@ const courseType = new GraphQLObjectType({
         },
         discussions: {
             type: new GraphQLNonNull(GraphQLBoolean),
-            resolve: (course) => Boolean(course.discussions),
+            // Only courses have them.
+            resolve: (course) => course.type === "course" && Boolean(course.discussions),
         },
         featuredImage: {
             type: mediaTypes.mediaType,

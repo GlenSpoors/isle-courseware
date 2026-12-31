@@ -239,7 +239,7 @@ export const productsApiOpenApi = {
         {
             name: "Product Payment Plans",
             description:
-                "Manage payment plans for course and download products.",
+                "Manage payment plans for course and media products.",
         },
         {
             name: "Product Content",
@@ -269,7 +269,7 @@ export const productsApiOpenApi = {
                         in: "query",
                         schema: {
                             type: "string",
-                            enum: ["course", "download", "blog"],
+                            enum: ["course", "media", "blog"],
                         },
                     },
                     {
@@ -892,7 +892,7 @@ export const productsApiOpenApi = {
                     productId: { type: "string" },
                     type: {
                         type: "string",
-                        enum: ["course", "download", "blog"],
+                        enum: ["course", "media", "blog"],
                     },
                     title: { type: "string" },
                     slug: { type: "string" },
@@ -924,9 +924,9 @@ export const productsApiOpenApi = {
                     },
                     type: {
                         type: "string",
-                        enum: ["course", "download", "blog"],
+                        enum: ["course", "media", "blog"],
                         description:
-                            "CourseLit product type. Use `course` for lesson-based learning products.",
+                            "CourseLit product type. Use `course` for lesson-based learning products and `media` for albums, books, art, games, software and downloads.",
                         example: "course",
                     },
                 },

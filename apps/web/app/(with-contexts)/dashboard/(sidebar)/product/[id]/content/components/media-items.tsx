@@ -240,7 +240,7 @@ export default function MediaItems({
         try {
             for (const id of selected) {
                 if (what === "delete") {
-                    await graph(`mutation ($id: String!) { r: deleteLesson(id: $id) }`, { id });
+                    await graph(`mutation ($id: ID!) { r: deleteLesson(id: $id) }`, { id });
                 } else {
                     await graph(
                         `mutation ($id: ID!, $published: Boolean) { l: updateLesson(lessonData: { id: $id, published: $published }) { lessonId } }`,

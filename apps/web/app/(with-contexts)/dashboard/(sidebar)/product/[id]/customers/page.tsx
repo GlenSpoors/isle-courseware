@@ -1,5 +1,6 @@
 "use client";
 
+import { kindOf } from "@/lib/product-kinds";
 import { useContext, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,6 +168,11 @@ export default function CustomersPage() {
         }
     };
 
+    // How far someone is belongs to a course, "downloaded" to a download; an album or a book has neither.
+    const kind = product ? kindOf(product as any) : "";
+    const third =
+        kind === "course" ? "Progress" : kind === "download" ? "Downloaded" : "";
+
     useEffect(() => {
         if (product) {
             fetchStudents();
@@ -293,12 +299,7 @@ export default function CustomersPage() {
                     <TableRow>
                         <TableHead>Name</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead>
-                            {product?.type?.toLowerCase() ===
-                            Constants.CourseType.COURSE
-                                ? "Progress"
-                                : "Downloaded"}
-                        </TableHead>
+                        {third && <TableHead>{third}</TableHead>}
                         <TableHead>Signed Up</TableHead>
                         <TableHead>Last Active</TableHead>
                         <TableHead>Subscription</TableHead>
@@ -424,9 +425,8 @@ export default function CustomersPage() {
                                                 )} */}
                                       </div>
                                   </TableCell>
-                                  <TableCell>
-                                      {product?.type?.toLowerCase() ===
-                                      Constants.CourseType.COURSE ? (
+                                  {third && <TableCell>
+                                      {third === "Progress" ? (
                                           <>
                                               {publishedLessons.length > 0 && (
                                                   <div className="flex items-center space-x-2">
@@ -507,7 +507,7 @@ export default function CustomersPage() {
                                               )}
                                           </div>
                                       )}
-                                  </TableCell>
+                                  </TableCell>}
                                   <TableCell>
                                       {formattedLocaleDate(member.createdAt)}
                                   </TableCell>

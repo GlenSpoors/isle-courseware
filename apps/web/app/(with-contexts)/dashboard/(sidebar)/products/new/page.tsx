@@ -38,7 +38,7 @@ const breadcrumbs = [
 
 export default function Page() {
     const [title, setTitle] = useState("");
-    // What it is. A download is stored as a download; everything else as the general kind of product.
+    // What it is. A course is a course; everything else is media.
     const [kind, setKind] = useState("course");
     const type = kind === "course" ? COURSE_TYPE_COURSE : COURSE_TYPE_MEDIA;
     const [loading, setLoading] = useState(false);

@@ -52,15 +52,10 @@ import { hasLook, lookCss, lookFor, lookStyle } from "@/lib/product-look";
 import Link from "next/link";
 import { truncate, BRAND } from "@courselit/utils";
 import { SourceLink } from "@/components/public/source-link";
+import { kindIcon } from "@/components/kind-icon";
 import { Button } from "@components/ui/button";
 import {
-    AppWindow,
     BookOpen,
-    FileDown,
-    Gamepad2,
-    GraduationCap,
-    Music,
-    Palette,
     ChevronRight,
     Clock,
     Folder,
@@ -658,27 +653,6 @@ export function AppSidebar({
             <SourceLink className="mb-2" />
         </Sidebar>
     );
-}
-
-/** The icon for a kind of product: book, album (music), art, game, software, download, course. */
-function kindIcon(kind: string) {
-    const cls = "h-4 w-4 shrink-0";
-    switch (kind) {
-        case "album":
-            return <Music className={cls} />;
-        case "art":
-            return <Palette className={cls} />;
-        case "game":
-            return <Gamepad2 className={cls} />;
-        case "software":
-            return <AppWindow className={cls} />;
-        case "download":
-            return <FileDown className={cls} />;
-        case "course":
-            return <GraduationCap className={cls} />;
-        default:
-            return <BookOpen className={cls} />;
-    }
 }
 
 interface SidebarItem {

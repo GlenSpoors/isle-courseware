@@ -16,7 +16,7 @@ const { permissions } = UIConstants;
 
 const QUERY = `
     query {
-        products: getProducts(page: 1, limit: 500, filterBy: [COURSE, DOWNLOAD]) {
+        products: getProducts(page: 1, limit: 500, filterBy: [COURSE, MEDIA]) {
             courseId title slug type kind brand published privacy
             customers
             defaultPaymentPlan
