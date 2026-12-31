@@ -4,7 +4,7 @@ import GQLContext from "@/models/GQLContext";
 import DomainModel from "@models/Domain";
 import CourseModel from "@models/Course";
 import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission } from "@courselit/utils";
+import { checkPermission, countryOf } from "@courselit/utils";
 import constants from "@/config/constants";
 import { cleanGradeBands, DEFAULT_GRADE_BANDS } from "@/lib/grades";
 
@@ -38,6 +38,7 @@ export default {
                     email: ctx.user.email,
                     issuer: s.businessName || s.title || "",
                     abn: s.businessAbn || "",
+                    businessNumber: countryOf(s).businessNumber,
                 };
             },
         },

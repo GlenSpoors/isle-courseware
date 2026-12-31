@@ -13,7 +13,7 @@ const OrderSchema = new mongoose.Schema(
         status: { type: String, enum: ["to-pack", "packed", "sent", "cancelled"], default: "to-pack" },
         shipTo: { type: mongoose.Schema.Types.Mixed },
         shippingPaid: { type: Number, default: 0 },
-        // Set when the address is outside Australia but only the Australian postage was paid, so it needs a look.
+        // Set when the address is overseas but only the postage within the business's own country was paid, so it needs a look.
         checkShipping: { type: Boolean, default: false },
         // At the printer: "" (not sent), sent, printed or posted (by the printer, when the partner posts for us).
         printStatus: { type: String, enum: ["", "sent", "printed", "posted"], default: "" },

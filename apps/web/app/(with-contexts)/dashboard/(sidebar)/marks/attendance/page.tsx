@@ -3,7 +3,7 @@
 import { useContext, useEffect, useState } from "react";
 import DashboardContent from "@components/admin/dashboard-content";
 import { AddressContext } from "@components/contexts";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 
 interface Row {
     title: string;
@@ -126,7 +126,7 @@ export default function MyAttendancePage() {
                                             {s.date
                                                 ? new Date(
                                                       s.date + "T00:00:00",
-                                                  ).toLocaleDateString("en-AU")
+                                                  ).toLocaleDateString(DATE_LOCALE)
                                                 : "–"}
                                         </td>
                                         <td

@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useCallback, useEffect, useState } from "react";
 import DashboardContent from "@components/admin/dashboard-content";
 import RecordsTable, {
@@ -440,7 +441,7 @@ export default function RecordsPage() {
                                                 seen{" "}
                                                 {new Date(
                                                     v.firstSeenAt,
-                                                ).toLocaleString("en-AU")}
+                                                ).toLocaleString(DATE_LOCALE)}
                                                 {current ? " (now)" : ""}
                                                 {v.people !== null
                                                     ? `, accepted by ${v.people}`

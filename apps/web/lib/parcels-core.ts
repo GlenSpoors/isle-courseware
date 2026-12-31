@@ -1,4 +1,4 @@
-import { roundMoney } from "@courselit/utils";
+import { formatMoney, roundMoney } from "@courselit/utils";
 /**
  * Parcels: the parts that need no database, shared by the Orders page (the email it suggests) and the server.
  */
@@ -7,7 +7,6 @@ export const PAY_LINK = "[payment link]";
 export const MAX_PARCELS = 20;
 export const MAX_PARCEL_ORDERS = 20;
 
-const aud = (n: number) => `A$${roundMoney(n).toFixed(2)}`;
 
 /** Two addresses are the same when name, street, town, postcode and country match, ignoring case, spaces and punctuation. */
 export function addressKey(a: Record<string, any> | null | undefined): string {
@@ -47,6 +46,8 @@ export function splitRefund(
 
 /** The email the Orders page suggests (the owner can change every word before it is sent). */
 export function parcelMessage(o: {
+    // The site's currency, as in Settings (aud, usd…).
+    currency: string;
     name: string;
     items: string[];
     parcels: number;
@@ -69,12 +70,13 @@ export function parcelMessage(o: {
         : n === 1
           ? `Your order (${list}) is going in one parcel.`
           : `Your order (${list}) is too big to go in one parcel, so it is going in ${n} parcels.`;
+    const amount = (n: number) => formatMoney(n, o.currency);
     let money = "";
     let after = "We will email you again when it is on its way, with the tracking details.";
     if (o.action === "refund" && diff < 0) {
-        money = `Posting it costs ${aud(o.postage)}, less than the ${aud(o.paid)} you paid, so we have refunded the difference of ${aud(-diff)} to your card. A credit note for it follows in a separate email.`;
+        money = `Posting it costs ${amount(o.postage)}, less than the ${amount(o.paid)} you paid, so we have refunded the difference of ${amount(-diff)} to your card. A credit note for it follows in a separate email.`;
     } else if (o.action === "ask" && diff > 0) {
-        money = `Posting it costs ${aud(o.postage)} and ${aud(o.paid)} was paid at checkout, so ${aud(diff)} more postage is needed. You can pay it here:\n\n${PAY_LINK}`;
+        money = `Posting it costs ${amount(o.postage)} and ${amount(o.paid)} was paid at checkout, so ${amount(diff)} more postage is needed. You can pay it here:\n\n${PAY_LINK}`;
         after = "We will send it as soon as the extra postage is paid. If you would rather not pay it, reply to this email and we will sort something out with you.";
     } else if (diff > 0) {
         money = "There is nothing more to pay: we are covering the extra postage.";

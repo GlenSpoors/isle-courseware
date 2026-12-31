@@ -9,7 +9,7 @@ import { truncate } from "@ui-lib/utils";
 import type { Media, Profile } from "@courselit/common-models";
 import { MediaSelector, useToast } from "@courselit/components-library";
 import { MIMETYPE_IMAGE } from "@ui-config/constants";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import {
     MANAGE_COURSES_PAGE_HEADING,
     TOAST_TITLE_ERROR,
@@ -817,7 +817,7 @@ function StudentRows({
                                     .map((h, i) => (
                                         <li key={i}>
                                             {new Date(h.at).toLocaleString(
-                                                "en-AU",
+                                                DATE_LOCALE,
                                             )}{" "}
                                             · {h.byName}: {h.change}
                                         </li>

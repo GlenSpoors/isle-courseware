@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { countryOf, taxOf } from "@courselit/utils";
+import { useContext, useState } from "react";
+import { SiteInfoContext } from "@components/contexts";
 import { ProductPrinting } from "./product-printing";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,9 @@ const FACT_ORDER = [
  * featured picture and the blurb is its description (both above).
  */
 export default function ProductFacts({ product }: { product: any }) {
+    const siteinfo = useContext(SiteInfoContext);
+    const home = countryOf(siteinfo);
+    const tax = taxOf(siteinfo);
     const { toast } = useToast();
     const fetch = useGraphQLFetch();
     const config = configFor(kindOf(product ?? {}));
@@ -187,7 +192,8 @@ export default function ProductFacts({ product }: { product: any }) {
                     />
                     <span>
                         <strong>This is a physical item that is posted.</strong> At checkout the buyer gives a delivery address and pays the
-                        postage you set; the order appears under Orders. Prices include GST, and so does the postage.
+                        postage you set; the order appears under Orders.
+                        {tax ? ` Prices include ${tax.name}, and so does the postage.` : ""}
                     </span>
                 </label>
                 {details.physical?.enabled && (
@@ -197,11 +203,11 @@ export default function ProductFacts({ product }: { product: any }) {
                             <Input id="phys-stock" type="number" min={0} disabled={!!details.physical.variants?.length} value={details.physical.stock ?? ""} onChange={(event) => setDetails({ ...details, physical: { ...details.physical!, stock: event.target.value === "" ? null : Number(event.target.value) } })} />
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="phys-au">Postage within Australia ($)</Label>
+                            <Label htmlFor="phys-au">Postage within {home.name} ({(siteinfo.currencyISOCode || "aud").toUpperCase()})</Label>
                             <Input id="phys-au" type="number" min={0} step="0.01" value={details.physical.shipAu} onChange={(event) => setDetails({ ...details, physical: { ...details.physical!, shipAu: Number(event.target.value) } })} />
                         </div>
                         <p className="self-end text-sm text-muted-foreground">
-                            Posted within Australia only. Overseas orders are handled by the print-on-demand partner.
+                            Posted within {home.name} only. Overseas orders are handled by the print-on-demand partner.
                         </p>
                         <div className="space-y-1">
                             <Label htmlFor="phys-time">Making and posting time</Label>

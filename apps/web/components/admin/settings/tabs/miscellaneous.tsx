@@ -29,7 +29,7 @@ import {
     FeaturesContext,
     SiteInfoContext,
 } from "@components/contexts";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import {
     Chip,
     useToast,
@@ -283,7 +283,7 @@ export default function MiscellaneousTab({ show = "apikeys" }: { show?: "login" 
                                             <td>
                                                 {new Date(
                                                     item.createdAt ?? 0,
-                                                ).toLocaleDateString("en-AU")}
+                                                ).toLocaleDateString(DATE_LOCALE)}
                                             </td>
                                             <td align="right">
                                                 <Dialog2

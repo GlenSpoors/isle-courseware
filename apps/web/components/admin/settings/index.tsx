@@ -51,7 +51,12 @@ import {
     SITE_SOCIAL_ACCOUNTS_HEADER,
     BUTTON_CANCEL_TEXT,
 } from "@/ui-config/strings";
-import { FetchBuilder, capitalize } from "@courselit/utils";
+import {
+    COUNTRIES,
+    FetchBuilder,
+    capitalize,
+    countryOf,
+} from "@courselit/utils";
 import { decode, encode } from "base-64";
 import { Profile, UIConstants } from "@courselit/common-models";
 import type { SiteInfo, Media } from "@courselit/common-models";
@@ -166,6 +171,12 @@ const Settings = (props: SettingsProps) => {
                         currencyISOCode,
                         paymentMethod,
                         stripeKey,
+                        country,
+                        businessName,
+                        businessAbn,
+                        businessGst,
+                        businessAddress,
+                        businessEmail,
                         razorpayKey,
                         lemonsqueezyStoreId,
                         lemonsqueezyOneTimeVariantId,
@@ -211,6 +222,12 @@ const Settings = (props: SettingsProps) => {
             currencyISOCode: settingsResponse.currencyISOCode || "",
             paymentMethod: settingsResponse.paymentMethod || "",
             stripeKey: settingsResponse.stripeKey || "",
+            country: countryOf(settingsResponse).code,
+            businessName: settingsResponse.businessName || "",
+            businessAbn: settingsResponse.businessAbn || "",
+            businessGst: !!settingsResponse.businessGst,
+            businessAddress: settingsResponse.businessAddress || "",
+            businessEmail: settingsResponse.businessEmail || "",
             razorpayKey: settingsResponse.razorpayKey || "",
             lemonsqueezyStoreId: settingsResponse.lemonsqueezyStoreId || "",
             codeInjectionHead: settingsResponse.codeInjectionHead || "",
@@ -260,6 +277,12 @@ const Settings = (props: SettingsProps) => {
                         currencyISOCode,
                         paymentMethod,
                         stripeKey,
+                        country,
+                        businessName,
+                        businessAbn,
+                        businessGst,
+                        businessAddress,
+                        businessEmail,
                         razorpayKey,
                         lemonsqueezyStoreId,
                         lemonsqueezyOneTimeVariantId,
@@ -327,6 +350,12 @@ const Settings = (props: SettingsProps) => {
                         currencyISOCode,
                         paymentMethod,
                         stripeKey,
+                        country,
+                        businessName,
+                        businessAbn,
+                        businessGst,
+                        businessAddress,
+                        businessEmail,
                         razorpayKey,
                         lemonsqueezyStoreId,
                         lemonsqueezyOneTimeVariantId,
@@ -406,6 +435,12 @@ const Settings = (props: SettingsProps) => {
                     currencyISOCode,
                     paymentMethod,
                     stripeKey,
+                    country,
+                    businessName,
+                    businessAbn,
+                    businessGst,
+                    businessAddress,
+                    businessEmail,
                     razorpayKey,
                     lemonsqueezyStoreId,
                     lemonsqueezyOneTimeVariantId,
@@ -471,6 +506,12 @@ const Settings = (props: SettingsProps) => {
                     currencyISOCode,
                     paymentMethod,
                     stripeKey,
+                    country,
+                    businessName,
+                    businessAbn,
+                    businessGst,
+                    businessAddress,
+                    businessEmail,
                     razorpayKey,
                     lemonsqueezyStoreId,
                     lemonsqueezyOneTimeVariantId,
@@ -538,6 +579,7 @@ const Settings = (props: SettingsProps) => {
                 $stripeKey: String,
                 $stripeSecret: String,
                 $stripeWebhookSecret: String,
+                $country: String,
                 $businessName: String,
                 $businessAbn: String,
                 $businessGst: Boolean,
@@ -559,6 +601,7 @@ const Settings = (props: SettingsProps) => {
                     stripeKey: $stripeKey,
                     stripeSecret: $stripeSecret,
                     stripeWebhookSecret: $stripeWebhookSecret,
+                    country: $country,
                     businessName: $businessName,
                     businessAbn: $businessAbn,
                     businessGst: $businessGst,
@@ -590,6 +633,12 @@ const Settings = (props: SettingsProps) => {
                         currencyISOCode,
                         paymentMethod,
                         stripeKey,
+                        country,
+                        businessName,
+                        businessAbn,
+                        businessGst,
+                        businessAddress,
+                        businessEmail,
                         razorpayKey,
                         lemonsqueezyStoreId,
                         lemonsqueezyOneTimeVariantId,
@@ -614,6 +663,7 @@ const Settings = (props: SettingsProps) => {
                         stripeKey: newSettings.stripeKey,
                         stripeSecret: newSettings.stripeSecret,
                         stripeWebhookSecret: newSettings.stripeWebhookSecret,
+                        country: newSettings.country,
                         businessName: newSettings.businessName,
                         businessAbn: newSettings.businessAbn,
                         businessGst: newSettings.businessGst,
@@ -675,6 +725,12 @@ const Settings = (props: SettingsProps) => {
                         currencyISOCode,
                         paymentMethod,
                         stripeKey,
+                        country,
+                        businessName,
+                        businessAbn,
+                        businessGst,
+                        businessAddress,
+                        businessEmail,
                         razorpayKey,
                         lemonsqueezyStoreId,
                         lemonsqueezyOneTimeVariantId,
@@ -724,6 +780,7 @@ const Settings = (props: SettingsProps) => {
         stripeWebhookSecret: getNewSettings
             ? newSettings.stripeWebhookSecret
             : settings.stripeWebhookSecret,
+        country: getNewSettings ? newSettings.country : settings.country,
         businessName: getNewSettings ? newSettings.businessName : settings.businessName,
         businessAbn: getNewSettings ? newSettings.businessAbn : settings.businessAbn,
         businessGst: getNewSettings ? newSettings.businessGst : settings.businessGst,
@@ -763,6 +820,8 @@ const Settings = (props: SettingsProps) => {
             ? newSettings.lemonsqueezySubscriptionYearlyVariantId
             : settings.lemonsqueezySubscriptionYearlyVariantId,
     });
+
+    const countryTax = countryOf(newSettings).tax;
 
     const items = [
         SITE_SETTINGS_SECTION_GENERAL,
@@ -917,6 +976,20 @@ const Settings = (props: SettingsProps) => {
                                             currencyISOCode: value,
                                         }),
                                     )
+                                }
+                            />
+                            <Select
+                                title="Country you sell from"
+                                options={COUNTRIES.map((country) => ({
+                                    label: country.name.replace(/^the /, ""),
+                                    value: country.code,
+                                }))}
+                                value={countryOf(newSettings).code}
+                                onChange={(value) =>
+                                    setNewSettings({
+                                        ...newSettings,
+                                        country: value,
+                                    })
                                 }
                             />
                             {newSettings.paymentMethod ===
@@ -1078,24 +1151,29 @@ const Settings = (props: SettingsProps) => {
                                     onChange={onChangeData}
                                 />
                                 <FormField
-                                    label="ABN"
+                                    label={
+                                        countryOf(newSettings).businessNumber
+                                    }
                                     name="businessAbn"
                                     value={newSettings.businessAbn || ""}
                                     onChange={onChangeData}
                                 />
-                                <label className="mb-2 flex items-center gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        checked={!!newSettings.businessGst}
-                                        onChange={(event) =>
-                                            setNewSettings({
-                                                ...newSettings,
-                                                businessGst: event.target.checked,
-                                            })
-                                        }
-                                    />
-                                    Registered for GST (prices include GST; invoices say &quot;Tax invoice&quot;)
-                                </label>
+                                {countryTax && (
+                                    <label className="mb-2 flex items-center gap-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={!!newSettings.businessGst}
+                                            onChange={(event) =>
+                                                setNewSettings({
+                                                    ...newSettings,
+                                                    businessGst: event.target.checked,
+                                                })
+                                            }
+                                        />
+                                        Registered for {countryTax.name} (prices include {countryTax.percent}% {countryTax.name}; invoices say
+                                        &quot;{countryTax.invoice}&quot;)
+                                    </label>
+                                )}
                                 <FormField
                                     label="Address on invoices (optional)"
                                     name="businessAddress"

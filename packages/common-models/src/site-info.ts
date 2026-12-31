@@ -14,6 +14,8 @@ export default interface SiteInfo {
     stripeSecret?: string;
     stripeWebhookSecret?: string;
     gradeBands?: { grade: string; min: number; label?: string }[];
+    // Two-letter code of the country the business sells from (COUNTRIES in packages/utils); Australia when empty.
+    country?: string;
     businessName?: string;
     businessAbn?: string;
     businessGst?: boolean;

@@ -7,18 +7,21 @@ import CourseModel from "@models/Course";
 import CommunityModel from "@models/Community";
 import { addMailJob } from "@/services/queue";
 import {
+    DATE_LOCALE,
     brandedEmail,
+    countryOf,
     escapeHtml,
+    formatMoney,
     getEmailFrom,
     roundMoney,
+    taxIncluded,
+    taxOf,
 } from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { error } from "@/services/logger";
 import OrderModel from "@models/Order";
 import { endIncludedAccess } from "@/lib/tier-access";
-import { formatAbn, gstIncluded } from "@/lib/tax-invoice";
-
-const aud = (amount: number) => `A$${amount.toFixed(2)}`;
+import { formatAbn } from "@/lib/tax-invoice";
 
 /**
  * True when refunding this payment should not end the person's access: it was the extra charge for moving between plans, or
@@ -37,7 +40,7 @@ async function keepsAccess(domainId: mongoose.Types.ObjectId, invoice: any) {
 async function tellOwner(
     domain: any,
     membership: any,
-    r: { number: string; amount: number; whole: boolean; reason?: string; order: any; keeps?: boolean },
+    r: { number: string; amount: number; whole: boolean; currency: string; reason?: string; order: any; keeps?: boolean },
 ) {
     try {
         const to = domain.settings?.businessEmail || domain.email;
@@ -52,7 +55,7 @@ async function tellOwner(
             item = c?.name || item;
         }
         const lines = [
-            `${aud(r.amount)} was refunded to ${user?.email || "a buyer"} for ${item}. Credit note ${r.number}.`,
+            `${formatMoney(r.amount, r.currency)} was refunded to ${user?.email || "a buyer"} for ${item}. Credit note ${r.number}.`,
             r.reason ? `Reason: ${r.reason}` : "",
             r.whole ? (r.keeps ? "The whole payment is now refunded. They keep access (it was not their only payment)." : "The whole payment is now refunded, so their access has ended.") : "This was a part refund: they keep access.",
             r.whole && r.order
@@ -63,7 +66,7 @@ async function tellOwner(
         ].filter(Boolean);
         await addMailJob({
             to: [to],
-            subject: `Refund made: ${aud(r.amount)}, ${item} (${r.number})`,
+            subject: `Refund made: ${formatMoney(r.amount, r.currency)}, ${item} (${r.number})`,
             body: brandedEmail({
                 siteTitle: domain.settings?.title || "",
                 bodyHtml: lines.map((l) => `<p style="margin:0 0 10px">${escapeHtml(l)}</p>`).join(""),
@@ -77,7 +80,7 @@ async function tellOwner(
 
 /**
  * Records a full refund of a paid invoice (what is left after any part refunds): marks it refunded (once only), takes the buyer's access away, and emails
- * a credit note (CN-000001…) that reverses the tax invoice, GST included. Called both when the owner refunds from the
+ * a credit note (CN-000001…) that reverses the tax invoice, tax included. Called both when the owner refunds from the
  * Payments page and when Stripe reports a refund made in its own dashboard, so a repeat is harmless.
  * Returns true if this call recorded it.
  */
@@ -101,9 +104,11 @@ export async function processRefund(
         );
         const number = `CN-${String(domain.creditNoteCounter).padStart(6, "0")}`;
         const settings = domain.settings || {};
-        // After part refunds only the rest is refunded now (and its share of the GST).
+        const tax = taxOf(settings);
+        const money = (n: number) => formatMoney(n, invoice.currencyISOCode);
+        // After part refunds only the rest is refunded now (and its share of the tax).
         const remaining = roundMoney(invoice.amount - (invoice.refundedTotal || 0));
-        const gst = settings.businessGst && invoice.gstAmount ? roundMoney(invoice.gstAmount * (remaining / invoice.amount)) : 0;
+        const gst = tax && invoice.gstAmount ? roundMoney(invoice.gstAmount * (remaining / invoice.amount)) : 0;
         await (InvoiceModel as any).updateOne(
             { _id: invoice._id },
             {
@@ -127,7 +132,7 @@ export async function processRefund(
             await membership.save();
             await endIncludedAccess(domainId, membership);
         }
-        await tellOwner(domain, membership, { number, amount: remaining, whole: true, order: orderBefore, keeps });
+        await tellOwner(domain, membership, { currency: invoice.currencyISOCode, number, amount: remaining, whole: true, order: orderBefore, keeps });
         const user: any = membership
             ? await (UserModel as any).findOne({ domain: domainId, userId: membership.userId })
             : null;
@@ -142,22 +147,22 @@ export async function processRefund(
             item = c?.name || item;
         }
         const seller = settings.businessName || settings.title || "";
-        const date = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
+        const date = new Date().toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
         const row = (l: string, v: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${l}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${v}</td></tr>`;
-        const bodyHtml = `<h2 style="margin:0 0 4px">${settings.businessGst ? "Adjustment note (credit note)" : "Refund"} ${number}</h2>
-<p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Refund of ${settings.businessGst ? "tax invoice" : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
-<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>ABN ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>
+        const bodyHtml = `<h2 style="margin:0 0 4px">${tax ? tax.creditNote : "Refund"} ${number}</h2>
+<p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Refund of ${tax ? tax.invoice.replace(/^Tax/, "tax") : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
+<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>${countryOf(settings).businessNumber} ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>
 <p style="margin:0 0 14px">Refunded to: ${escapeHtml(user.name || user.email)}</p>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">
-${row(escapeHtml(item), "-" + aud(remaining))}
-${gst ? row("GST included in the refund", "-" + aud(gst)) : ""}
-${row("Total refunded", aud(remaining), true)}
+${row(escapeHtml(item), "-" + money(remaining))}
+${gst ? row(`${tax?.name} included in the refund`, "-" + money(gst)) : ""}
+${row("Total refunded", money(remaining), true)}
 </table>
 <p style="margin:14px 0 0;font-size:13px;color:#6c645a">The refund goes back to the card you paid with. Your bank can take a few days to show it.${keeps ? "" : " Access to this product has ended."}</p>`;
         await addMailJob({
             to: [user.email],
-            subject: `${settings.businessGst ? "Credit note" : "Refund"} ${number}: ${item}`,
+            subject: `${tax ? "Credit note" : "Refund"} ${number}: ${item}`,
             body: brandedEmail({ siteTitle: settings.title || seller, bodyHtml }),
             from: getEmailFrom({ name: settings.title || domain.name, email: process.env.EMAIL_FROM || "" }),
         });
@@ -170,7 +175,7 @@ ${row("Total refunded", aud(remaining), true)}
 
 /**
  * Records a PART refund of a paid invoice (once per Stripe refund id): adds it to the invoice's part refunds, emails a credit note
- * (CN-000001…) for just that amount with its share of the GST, and keeps the buyer's access. If the part refunds add up to the whole
+ * (CN-000001…) for just that amount with its share of the tax, and keeps the buyer's access. If the part refunds add up to the whole
  * payment, the purchase is undone like a full refund (access ends, an unsent order is cancelled), without a second credit note.
  * Called when the owner refunds part from the Payments page and when Stripe reports a part refund made in its own dashboard.
  * Returns true if this call recorded it.
@@ -206,7 +211,9 @@ export async function processPartRefund(
         }
         const fresh: any = await (InvoiceModel as any).findOne({ _id: invoice._id });
         const settings = domain.settings || {};
-        const gst = settings.businessGst && invoice.gstAmount ? gstIncluded(amount) : 0;
+        const tax = taxOf(settings);
+        const money = (n: number) => formatMoney(n, invoice.currencyISOCode);
+        const gst = invoice.gstAmount ? taxIncluded(amount, tax) : 0;
         const whole = fresh.refundedTotal >= invoice.amount - 0.005;
         const membership: any = await (MembershipModel as any).findOne({ domain: domainId, membershipId: invoice.membershipId });
         const order: any = whole ? await (OrderModel as any).findOne({ domain: domainId, invoiceId }) : null;
@@ -221,7 +228,7 @@ export async function processPartRefund(
             }
         }
         const keeps = whole ? await keepsAccess(domainId, invoice) : false;
-        await tellOwner(domain, membership, { number, amount, whole, reason: entry.reason, order: orderBefore, keeps });
+        await tellOwner(domain, membership, { currency: invoice.currencyISOCode, number, amount, whole, reason: entry.reason, order: orderBefore, keeps });
         const user: any = membership ? await (UserModel as any).findOne({ domain: domainId, userId: membership.userId }) : null;
         if (!user?.email) return true;
         let item = "Purchase";
@@ -233,24 +240,24 @@ export async function processPartRefund(
             item = c?.name || item;
         }
         const seller = settings.businessName || settings.title || "";
-        const date = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
+        const date = new Date().toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
         const row = (l: string, v: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${l}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${v}</td></tr>`;
         const left = roundMoney(invoice.amount - fresh.refundedTotal);
-        const bodyHtml = `<h2 style="margin:0 0 4px">${settings.businessGst ? "Adjustment note (credit note)" : "Part refund"} ${number}</h2>
-<p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Part refund of ${settings.businessGst ? "tax invoice" : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
-<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>ABN ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>
+        const bodyHtml = `<h2 style="margin:0 0 4px">${tax ? tax.creditNote : "Part refund"} ${number}</h2>
+<p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Part refund of ${tax ? tax.invoice.replace(/^Tax/, "tax") : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
+<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>${countryOf(settings).businessNumber} ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>
 <p style="margin:0 0 14px">Refunded to: ${escapeHtml(user.name || user.email)}</p>
 ${entry.reason ? `<p style="margin:0 0 14px">Reason: ${escapeHtml(entry.reason)}</p>` : ""}
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">
-${row(escapeHtml(item) + " (part refund)", "-" + aud(amount))}
-${gst ? row("GST included in this refund", "-" + aud(gst)) : ""}
-${row("Total refunded now", aud(amount), true)}
+${row(escapeHtml(item) + " (part refund)", "-" + money(amount))}
+${gst ? row(`${tax?.name} included in this refund`, "-" + money(gst)) : ""}
+${row("Total refunded now", money(amount), true)}
 </table>
-<p style="margin:14px 0 0;font-size:13px;color:#6c645a">The refund goes back to the card you paid with. Your bank can take a few days to show it. ${whole ? (keeps ? "" : "Access to this product has ended.") : `You keep access. The original payment was ${aud(invoice.amount)}; ${aud(left)} of it has not been refunded.`}</p>`;
+<p style="margin:14px 0 0;font-size:13px;color:#6c645a">The refund goes back to the card you paid with. Your bank can take a few days to show it. ${whole ? (keeps ? "" : "Access to this product has ended.") : `You keep access. The original payment was ${money(invoice.amount)}; ${money(left)} of it has not been refunded.`}</p>`;
         await addMailJob({
             to: [user.email],
-            subject: `${settings.businessGst ? "Credit note" : "Part refund"} ${number}: ${item}`,
+            subject: `${tax ? "Credit note" : "Part refund"} ${number}: ${item}`,
             body: brandedEmail({ siteTitle: settings.title || seller, bodyHtml }),
             from: getEmailFrom({ name: settings.title || domain.name, email: process.env.EMAIL_FROM || "" }),
         });
@@ -260,5 +267,3 @@ ${row("Total refunded now", aud(amount), true)}
         return false;
     }
 }
-
-export { gstIncluded };

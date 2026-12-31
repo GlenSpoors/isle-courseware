@@ -35,7 +35,7 @@ describe("parcels", () => {
     });
 
     it("suggests words for each case", () => {
-        const base = { name: "Jo", site: "Example Media", paid: 20 };
+        const base = { currency: "aud", name: "Jo", site: "Example Media", paid: 20 };
         const combine = parcelMessage({ ...base, items: ["Book", "Print", "Mug"], parcels: 1, postage: 12, action: "refund" });
         expect(combine.subject).toBe("Your orders are going in one parcel");
         expect(combine.message).toContain("Book, Print and Mug");

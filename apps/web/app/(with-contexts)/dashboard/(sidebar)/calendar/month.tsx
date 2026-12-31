@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export const googleEventLink = (e: EventRow) =>
 // The day as the person's own computer sees it.
 const dayOf = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const time = (iso: string) =>
-    new Date(iso).toLocaleTimeString("en-AU", {
+    new Date(iso).toLocaleTimeString(DATE_LOCALE, {
         hour: "numeric",
         minute: "2-digit",
     });
@@ -76,7 +77,7 @@ export function MonthCalendar({ events }: { events: EventRow[] }) {
                     className="min-w-44 text-center text-lg font-semibold"
                     data-testid="month-name"
                 >
-                    {month.toLocaleDateString("en-AU", {
+                    {month.toLocaleDateString(DATE_LOCALE, {
                         month: "long",
                         year: "numeric",
                     })}
@@ -127,7 +128,7 @@ export function MonthCalendar({ events }: { events: EventRow[] }) {
                             key={key}
                             data-day={`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`}
                             aria-pressed={key === picked}
-                            aria-label={`${date.toLocaleDateString("en-AU", { day: "numeric", month: "long" })}${rows.length ? `, ${rows.length} event${rows.length > 1 ? "s" : ""}` : ""}`}
+                            aria-label={`${date.toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long" })}${rows.length ? `, ${rows.length} event${rows.length > 1 ? "s" : ""}` : ""}`}
                             onClick={() => setPicked(key)}
                             className={`flex min-h-14 min-w-0 flex-col items-stretch gap-0.5 border-b border-r p-1 text-left align-top sm:min-h-24 ${inMonth ? "" : "opacity-40"} ${key === picked ? "ring-2 ring-inset ring-current" : ""}`}
                         >
@@ -174,7 +175,7 @@ export function MonthCalendar({ events }: { events: EventRow[] }) {
             </p>
             <div className="space-y-1" data-testid="day-events">
                 <h3 className="text-sm font-semibold">
-                    {(chosenDate ?? today).toLocaleDateString("en-AU", {
+                    {(chosenDate ?? today).toLocaleDateString(DATE_LOCALE, {
                         weekday: "long",
                         day: "numeric",
                         month: "long",

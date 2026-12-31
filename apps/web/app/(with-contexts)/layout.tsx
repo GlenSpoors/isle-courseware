@@ -47,6 +47,8 @@ const formatSiteInfo = (siteinfo?: SiteInfo) => ({
     logo: siteinfo?.logo || defaultState.siteinfo.logo,
     currencyISOCode:
         siteinfo?.currencyISOCode || defaultState.siteinfo.currencyISOCode,
+    country: siteinfo?.country,
+    businessGst: siteinfo?.businessGst,
     paymentMethod:
         siteinfo?.paymentMethod || defaultState.siteinfo.paymentMethod,
     stripeKey: siteinfo?.stripeKey || defaultState.siteinfo.stripeKey,

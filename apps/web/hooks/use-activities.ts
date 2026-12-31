@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from "react";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import { AddressContext } from "@components/contexts";
 
 interface MetricsData {
@@ -81,7 +81,7 @@ export function useActivities(
                                         const currentYear =
                                             new Date().getFullYear();
                                         return dateObj.toLocaleDateString(
-                                            "en-AU",
+                                            DATE_LOCALE,
                                             {
                                                 day: "2-digit",
                                                 month: "short",

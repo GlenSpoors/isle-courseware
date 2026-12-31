@@ -9,7 +9,7 @@ import {
 } from "./helpers";
 import type GQLContext from "../../models/GQLContext";
 import DomainModel, { Domain } from "../../models/Domain";
-import { checkPermission } from "@courselit/utils";
+import { COUNTRIES, checkPermission } from "@courselit/utils";
 import { lockStripeSecret, STRIPE_SECRETS } from "@courselit/common-logic";
 import {
     Constants,
@@ -248,6 +248,13 @@ export const updatePaymentInfo = async (
             continue;
         }
         domain.settings[key] = siteData[key];
+    }
+
+    if (
+        domain.settings.country &&
+        !COUNTRIES.some((c) => c.code === domain.settings.country)
+    ) {
+        throw new Error("Choose a country from the list");
     }
 
     const invalidPaymentMethod = checkForInvalidPaymentSettings(

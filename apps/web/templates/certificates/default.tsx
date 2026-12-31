@@ -1,3 +1,4 @@
+import { DATE_LOCALE } from "@courselit/utils";
 import { formattedLocaleDate } from "@ui-lib/utils";
 
 export default function DefaultCertificate({
@@ -65,7 +66,7 @@ export default function DefaultCertificate({
                         <div className="date-line" />
                         <p className="date-label">Date of Completion</p>
                         <p className="date-value">
-                            {new Date(+createdAt).toLocaleDateString("en-AU", {
+                            {new Date(+createdAt).toLocaleDateString(DATE_LOCALE, {
                                 day: "numeric",
                                 month: "long",
                                 year: "numeric",

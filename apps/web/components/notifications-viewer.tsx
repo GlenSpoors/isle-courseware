@@ -30,7 +30,7 @@ import {
     CardFooter,
     CardTitle,
 } from "@/components/ui/card";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import {
     AddressContext,
     ProfileContext,
@@ -344,7 +344,7 @@ export function NotificationsViewer() {
                                         <span className="font-medium">
                                             {new Date(
                                                 event.start,
-                                            ).toLocaleString("en-AU", {
+                                            ).toLocaleString(DATE_LOCALE, {
                                                 weekday: "short",
                                                 day: "numeric",
                                                 month: "short",

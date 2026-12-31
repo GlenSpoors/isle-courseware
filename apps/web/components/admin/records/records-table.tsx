@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@courselit/components-library";
 import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
@@ -220,7 +221,7 @@ export default function RecordsTable({
                                 <tr key={i} className="border-b align-top">
                                     <td className="whitespace-nowrap py-1 pr-3">
                                         {new Date(row.at).toLocaleString(
-                                            "en-AU",
+                                            DATE_LOCALE,
                                         )}
                                     </td>
                                     {!userId && (

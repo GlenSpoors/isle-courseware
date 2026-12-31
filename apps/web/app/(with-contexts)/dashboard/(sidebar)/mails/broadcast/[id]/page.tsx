@@ -48,7 +48,7 @@ import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
 import FilterContainer from "@components/admin/users/filter-container";
 import EmailViewer from "@components/admin/mails/email-viewer";
 import { Button } from "@components/ui/button";
-import { truncate } from "@courselit/utils";
+import { DATE_LOCALE, truncate } from "@courselit/utils";
 import EmailAnalytics from "@components/admin/mails/email-analytics";
 
 const breadcrumbs = [
@@ -707,7 +707,7 @@ export default function Page(props: {
                                     <p className="flex items-center gap-2 text-sm mb-4 font-semibold text-slate-600">
                                         <Clock /> Scheduled for{" "}
                                         {new Date(delay).toLocaleString(
-                                            "en-AU",
+                                            DATE_LOCALE,
                                         )}
                                     </p>
                                     <Button

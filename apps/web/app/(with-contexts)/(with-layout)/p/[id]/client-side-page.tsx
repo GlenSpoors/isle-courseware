@@ -2,7 +2,7 @@
 
 import { soldOut } from "@/lib/product-variants";
 import { useContext, useEffect, useState } from "react";
-import { FetchBuilder } from "@courselit/utils";
+import { FetchBuilder, countryOf, formatMoney } from "@courselit/utils";
 import {
     AddressContext,
     ServerConfigContext,
@@ -24,6 +24,9 @@ export default function ClientSidePage({
     theme;
     dress?: { style: Record<string, any>; css: string };
 }) {
+    const home = countryOf(siteinfo).name;
+    const money = (amount: number) =>
+        formatMoney(amount, siteinfo?.currencyISOCode || "aud");
     const typefaces = useContext(TypefacesContext);
     const config = useContext(ServerConfigContext);
     const { profile } = useContext(ProfileContext);
@@ -111,12 +114,10 @@ export default function ClientSidePage({
                         page.pageData.physical.stock <= 5
                             ? ` · only ${page.pageData.physical.stock} left`
                             : ""}
-                        {" · "}postage A$
-                        {Number(page.pageData.physical.shipAu).toFixed(2)}{" "}
-                        within Australia
+                        {` · postage ${money(page.pageData.physical.shipAu)} within ${home}`}
                         {page.pageData.physical.shipWorld !== null
-                            ? `, A$${Number(page.pageData.physical.shipWorld).toFixed(2)} overseas`
-                            : " (Australia only)"}
+                            ? `, ${money(page.pageData.physical.shipWorld)} overseas`
+                            : ` (${home} only)`}
                         {page.pageData.physical.makingTime
                             ? ` · ${page.pageData.physical.makingTime}`
                             : ""}

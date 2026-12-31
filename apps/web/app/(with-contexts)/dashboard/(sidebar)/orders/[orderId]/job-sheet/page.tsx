@@ -3,7 +3,7 @@
 import { use, useContext, useEffect, useState } from "react";
 import DashboardContent from "@components/admin/dashboard-content";
 import { AddressContext } from "@components/contexts";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import { UIConstants } from "@courselit/common-models";
 
 const { permissions } = UIConstants;
@@ -48,7 +48,7 @@ export default function JobSheetPage(props: { params: Promise<{ orderId: string 
 
     const lines = (s: Sheet) => [
         `Print job: ${s.item}`,
-        `Order ${s.orderId.slice(0, 8)}${s.invoiceNumber ? ` (invoice ${s.invoiceNumber})` : ""}, ${new Date(s.orderDate).toLocaleDateString("en-AU")}`,
+        `Order ${s.orderId.slice(0, 8)}${s.invoiceNumber ? ` (invoice ${s.invoiceNumber})` : ""}, ${new Date(s.orderDate).toLocaleDateString(DATE_LOCALE)}`,
         `Quantity: ${s.quantity}`,
         s.spec ? `Details: ${s.spec}` : "",
         s.printFile ? `Print file: ${s.printFile}` : "",
@@ -82,7 +82,7 @@ export default function JobSheetPage(props: { params: Promise<{ orderId: string 
                             <tbody>
                                 <tr className="border-b"><th className="w-40 p-2 text-left">Item</th><td className="p-2">{sheet.item}</td></tr>
                                 <tr className="border-b"><th className="p-2 text-left">Quantity</th><td className="p-2">{sheet.quantity}</td></tr>
-                                <tr className="border-b"><th className="p-2 text-left">Order</th><td className="p-2">{sheet.orderId.slice(0, 8)} · {new Date(sheet.orderDate).toLocaleDateString("en-AU")}{sheet.invoiceNumber ? ` · invoice ${sheet.invoiceNumber}` : ""}</td></tr>
+                                <tr className="border-b"><th className="p-2 text-left">Order</th><td className="p-2">{sheet.orderId.slice(0, 8)} · {new Date(sheet.orderDate).toLocaleDateString(DATE_LOCALE)}{sheet.invoiceNumber ? ` · invoice ${sheet.invoiceNumber}` : ""}</td></tr>
                                 <tr className="border-b"><th className="p-2 text-left">Print file</th><td className="p-2 break-all">{sheet.printFile || "Not set on the product"}</td></tr>
                                 <tr className="border-b"><th className="p-2 text-left">Size, paper, finish</th><td className="p-2 whitespace-pre-wrap">{sheet.spec || "Not set on the product"}</td></tr>
                                 {sheet.customOptions.map((o, i) => (

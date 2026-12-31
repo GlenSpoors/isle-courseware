@@ -1,4 +1,4 @@
-import { roundMoney } from "@courselit/utils";
+import { countryOf, roundMoney } from "@courselit/utils";
 import { Constants } from "@courselit/common-models";
 import InvoiceModel from "@models/Invoice";
 import MembershipModel from "@models/Membership";
@@ -77,7 +77,7 @@ export async function completeCartPayment(domain: any, session: any) {
         );
     }
 
-    // Overseas address but only the Australian postage was paid: flag the orders for a look.
+    // Overseas address but only the postage within the home country was paid: flag the orders for a look.
     const world = cartPostage(
         Array.from(courses.values())
             .map((c) => c?.details?.physical)
@@ -106,7 +106,7 @@ export async function completeCartPayment(domain: any, session: any) {
                 shippingPaid:
                     posted.invoiceId === invoice.invoiceId ? shipping : 0,
                 underpaid: (country) =>
-                    country !== "AU" && world !== null && shipping < world,
+                    country !== countryOf(domain.settings).code && world !== null && shipping < world,
                 cartId,
             });
             if (made) orders.push(made);

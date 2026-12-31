@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Paperclip, X } from "lucide-react";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import { TextRenderer } from "@courselit/page-blocks";
 import { useMediaLit, useToast } from "@courselit/components-library";
 import type {
@@ -52,7 +52,7 @@ const STATUS_LABEL: Record<Submission["status"], string> = {
 };
 
 const when = (iso?: string) =>
-    iso ? new Date(iso).toLocaleString("en-AU") : "";
+    iso ? new Date(iso).toLocaleString(DATE_LOCALE) : "";
 
 function StatusChip({ status }: { status: Submission["status"] }) {
     return (
@@ -266,7 +266,7 @@ export default function ActivityViewer({
                 {due && (
                     <p>
                         <strong className="text-foreground">Due:</strong>{" "}
-                        {due.toLocaleString("en-AU")}
+                        {due.toLocaleString(DATE_LOCALE)}
                     </p>
                 )}
                 <p>

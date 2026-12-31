@@ -1,6 +1,6 @@
 "use client";
 
-import { productPath } from "@courselit/utils";
+import { DATE_LOCALE, productPath } from "@courselit/utils";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import NextLink from "next/link";
 import { Download, FileText } from "lucide-react";
@@ -147,7 +147,7 @@ export default function AlbumPage({
                         />
                         {plays && (
                             <p className="text-sm text-muted-foreground" data-testid="album-plays">
-                                {playsWords(plays.all)} in all, {plays.month.toLocaleString("en-AU")} in the last 30 days. Visitors and members do not see this.
+                                {playsWords(plays.all)} in all, {plays.month.toLocaleString(DATE_LOCALE)} in the last 30 days. Visitors and members do not see this.
                             </p>
                         )}
                         {detail?.downloadable && detail.media?.file && (

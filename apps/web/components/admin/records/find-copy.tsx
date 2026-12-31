@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useState } from "react";
 import { useToast } from "@courselit/components-library";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ type Match = {
     } | null;
 };
 
-const when = (value: string) => new Date(value).toLocaleString("en-AU");
+const when = (value: string) => new Date(value).toLocaleString(DATE_LOCALE);
 
 /** Give it a file, a picture of a page or copied words, and it says whose copy they came from. */
 export default function FindCopy() {

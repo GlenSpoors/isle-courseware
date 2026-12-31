@@ -1,3 +1,5 @@
+import { DATE_LOCALE } from "./country";
+
 /**
  * Repeating live sessions. A session is stored as its first start (an ISO time in UTC), a time zone and an
  * optional repeat. Repeats keep the clock time in that zone, so "7pm Sydney" stays 7pm across daylight saving.
@@ -203,11 +205,11 @@ export function describeRepeat(session: RepeatingSession): string {
     if (repeat.every === "month" && repeat.by === "weekday" && session.startsAt) {
         const zone = validZone(session.timezone) ? session.timezone! : "UTC";
         const c = clock(new Date(session.startsAt).getTime(), zone);
-        const name = new Date(Date.UTC(c.year, c.month - 1, c.day)).toLocaleDateString("en-AU", { weekday: "long", timeZone: "UTC" });
+        const name = new Date(Date.UTC(c.year, c.month - 1, c.day)).toLocaleDateString(DATE_LOCALE, { weekday: "long", timeZone: "UTC" });
         text += ` (${["first", "second", "third", "fourth", "fifth"][Math.ceil(c.day / 7) - 1]} ${name})`;
     }
     if (/^\d{4}-\d\d-\d\d$/.test(repeat.until ?? "")) {
-        text += ` until ${new Date(`${repeat.until}T00:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`;
+        text += ` until ${new Date(`${repeat.until}T00:00:00Z`).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`;
     } else if (Number(repeat.count) > 0) {
         text += `, ${repeat.count} times`;
     }

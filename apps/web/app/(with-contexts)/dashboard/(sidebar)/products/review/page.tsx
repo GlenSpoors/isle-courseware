@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@courselit/components-library";
 import { UIConstants } from "@courselit/common-models";
-import { checkPermission } from "@courselit/utils";
-import { ProfileContext } from "@components/contexts";
+import { checkPermission, planPriceText } from "@courselit/utils";
+import { ProfileContext, SiteInfoContext } from "@components/contexts";
 import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
 import { TOAST_TITLE_ERROR, TOAST_TITLE_SUCCESS } from "@ui-config/strings";
 import { PRODUCT_KINDS, kindLabel, kindOf } from "@/lib/product-kinds";
@@ -49,18 +49,11 @@ type Row = {
     lessons?: { lessonId: string; published?: boolean }[];
 };
 
-const priceOf = (row: Row) => {
+const priceOf = (row: Row, currency: string) => {
     const plan =
         row.paymentPlans?.find((p) => p.planId === row.defaultPaymentPlan) ??
         row.paymentPlans?.[0];
-    if (!plan) return null;
-    const type = String(plan.type).toLowerCase();
-    if (type === "free") return "Free";
-    if (type === "onetime") return `${plan.oneTimeAmount}`;
-    if (type === "emi") return `${plan.emiAmount} × ${plan.emiTotalInstallments}`;
-    if (plan.subscriptionMonthlyAmount) return `${plan.subscriptionMonthlyAmount}/mo`;
-    if (plan.subscriptionYearlyAmount) return `${plan.subscriptionYearlyAmount}/yr`;
-    return type;
+    return plan ? planPriceText(plan, currency) : null;
 };
 
 /** What is wrong with a product that people are meant to be able to get. */
@@ -86,6 +79,7 @@ export default function ReviewProductsPage() {
     const { toast } = useToast();
     const fetch = useGraphQLFetch();
     const { profile } = useContext(ProfileContext);
+    const currency = useContext(SiteInfoContext).currencyISOCode || "aud";
     const mayChangeOwner = checkPermission(profile?.permissions ?? [], [permissions.manageAnyCourse]);
     const [rows, setRows] = useState<Row[]>([]);
     const [loading, setLoading] = useState(true);
@@ -350,7 +344,7 @@ export default function ReviewProductsPage() {
                                                 {row.privacy.toLowerCase() === "public" ? "listed" : "unlisted"}
                                             </span>
                                         </td>
-                                        <td className="p-2">{priceOf(row) ?? <span className="text-black">none</span>}</td>
+                                        <td className="p-2">{priceOf(row, currency) ?? <span className="text-black">none</span>}</td>
                                         <td className="p-2">{live}/{total}</td>
                                         <td className="p-2">{row.customers ?? 0}</td>
                                         <td className="p-2">

@@ -1,4 +1,4 @@
-import { productPath } from "@courselit/utils";
+import { DATE_LOCALE, productPath } from "@courselit/utils";
 import React, { useContext, useEffect, useState } from "react";
 import { FetchBuilder } from "@courselit/utils";
 import {
@@ -530,7 +530,7 @@ export const LessonViewer = ({
                                 {plays && lesson.lessonId && (
                                     <p className="text-sm text-muted-foreground" data-testid="track-plays">
                                         {playsWords(plays.tracks[lesson.lessonId]?.all ?? 0)} in all,{" "}
-                                        {(plays.tracks[lesson.lessonId]?.month ?? 0).toLocaleString("en-AU")} in the last 30 days. Visitors and members do not see this.
+                                        {(plays.tracks[lesson.lessonId]?.month ?? 0).toLocaleString(DATE_LOCALE)} in the last 30 days. Visitors and members do not see this.
                                     </p>
                                 )}
                                 <Caption

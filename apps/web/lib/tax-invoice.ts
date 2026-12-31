@@ -8,20 +8,20 @@ import CommunityModel from "@models/Community";
 import PaymentPlanModel from "@models/PaymentPlan";
 import { addMailJob } from "@/services/queue";
 import {
+    DATE_LOCALE,
     brandedEmail,
+    countryOf,
     escapeHtml,
     formatMoney,
     getEmailFrom,
     roundMoney,
+    taxIncluded,
+    taxOf,
 } from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { error } from "@/services/logger";
 
-/** GST included in a GST-inclusive price: one eleventh, to the cent. */
-export const gstIncluded = (amount: number) =>
-    roundMoney(amount / 11);
-
-/** Formats an ABN as 51 824 753 556 (anything else is shown as typed). */
+/** Formats an Australian business number as 51 824 753 556 (anything else is shown as typed). */
 export const formatAbn = (abn: string) => {
     const digits = String(abn || "").replace(/\s+/g, "");
     return /^\d{11}$/.test(digits)
@@ -30,10 +30,10 @@ export const formatAbn = (abn: string) => {
 };
 
 /**
- * Sends the buyer a tax invoice (when the business is registered for GST; a receipt otherwise) the first time a payment
- * is recorded, and records the number and GST on its invoice, or on each of them when several things were paid for at
+ * Sends the buyer a tax invoice (when the business is registered for GST or its country's equivalent; a receipt otherwise) the first time a payment
+ * is recorded, and records the number and tax on its invoice, or on each of them when several things were paid for at
  * once (one number, one email). Safe to call again (a retried webhook): it does nothing the second time. A failure here
- * is logged and never stops the payment from being recorded. Prices are GST-inclusive, so the GST is one eleventh.
+ * is logged and never stops the payment from being recorded. Prices include the tax.
  */
 export async function issueTaxInvoice(
     domainId: mongoose.Types.ObjectId,
@@ -68,10 +68,10 @@ export async function issueTaxInvoice(
         );
         const number = String(domain.invoiceCounter).padStart(6, "0");
         const settings = domain.settings || {};
-        const gstRegistered = !!settings.businessGst;
+        const tax = taxOf(settings);
         let gst = 0;
         for (const invoice of found) {
-            const share = gstRegistered ? gstIncluded(invoice.amount) : 0;
+            const share = taxIncluded(invoice.amount, tax);
             gst = roundMoney(gst + share);
             await (InvoiceModel as any).updateOne(
                 { _id: invoice._id },
@@ -79,7 +79,7 @@ export async function issueTaxInvoice(
             );
         }
 
-        const cur = found[0].currencyISOCode || "aud";
+        const cur = found[0].currencyISOCode || settings.currencyISOCode || "aud";
         const row = (label: string, value: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${label}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${value}</td></tr>`;
         let user: any = null;
@@ -144,7 +144,7 @@ export async function issueTaxInvoice(
 
         const seller = settings.businessName || settings.title || "";
         const date = new Date(found[0].updatedAt || Date.now()).toLocaleDateString(
-            "en-AU",
+            DATE_LOCALE,
             {
                 day: "numeric",
                 month: "long",
@@ -152,18 +152,18 @@ export async function issueTaxInvoice(
                 timeZone: businessTimeZone(),
             },
         );
-        const title = gstRegistered ? "Tax invoice" : "Receipt";
+        const title = tax?.invoice ?? "Receipt";
         const bodyHtml = `<h2 style="margin:0 0 4px">${title} ${number}</h2>
 <p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}</p>
-<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>ABN ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}${settings.businessAddress ? `<br>${escapeHtml(settings.businessAddress)}` : ""}${settings.businessEmail ? `<br>${escapeHtml(settings.businessEmail)}` : ""}</p>
+<p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>${countryOf(settings).businessNumber} ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}${settings.businessAddress ? `<br>${escapeHtml(settings.businessAddress)}` : ""}${settings.businessEmail ? `<br>${escapeHtml(settings.businessEmail)}` : ""}</p>
 <p style="margin:0 0 14px">Billed to: ${escapeHtml(user.name || user.email)}${user.name ? ` (${escapeHtml(user.email)})` : ""}</p>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">
 ${itemRows}
 ${postage ? row("Postage", formatMoney(postage, cur)) : ""}
-${gstRegistered ? row("Total price includes GST of", formatMoney(gst, cur)) : ""}
+${tax ? row(`Total price includes ${tax.name} of`, formatMoney(gst, cur)) : ""}
 ${row("Total paid", formatMoney(total, cur), true)}
 </table>
-<p style="margin:14px 0 0;font-size:13px;color:#6c645a">Paid by card. ${gstRegistered ? "Keep this email as your tax invoice." : "Keep this email as your receipt."} If something is not as described or does not work, reply to this email and we will put it right.</p>`;
+<p style="margin:14px 0 0;font-size:13px;color:#6c645a">Paid by card. ${tax ? `Keep this email as your ${tax.invoice.replace(/^Tax/, "tax")}.` : "Keep this email as your receipt."} If something is not as described or does not work, reply to this email and we will put it right.</p>`;
 
         await addMailJob({
             to: [user.email],

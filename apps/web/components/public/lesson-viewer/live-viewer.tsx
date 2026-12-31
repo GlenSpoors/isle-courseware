@@ -1,6 +1,10 @@
 "use client";
 
-import { currentOccurrence, describeRepeat } from "@courselit/utils";
+import {
+    DATE_LOCALE,
+    currentOccurrence,
+    describeRepeat,
+} from "@courselit/utils";
 import React, { useEffect, useState } from "react";
 import { CalendarPlus, ExternalLink, PlayCircle, Video } from "lucide-react";
 import type { LiveContent } from "@/lib/live";
@@ -121,7 +125,7 @@ export default function LiveViewer({
                 <div>
                     <p className="font-medium" data-testid="live-when">
                         {start
-                            ? start.toLocaleString("en-AU", {
+                            ? start.toLocaleString(DATE_LOCALE, {
                                   weekday: "long",
                                   day: "numeric",
                                   month: "long",

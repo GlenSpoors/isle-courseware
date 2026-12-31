@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useContext, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -236,7 +237,7 @@ export function SoftwareEditor({ content, onChange }: SoftwareEditorProps) {
                                                     "(no version label)"}{" "}
                                                 ·{" "}
                                                 {new Date(v.at).toLocaleString(
-                                                    "en-AU",
+                                                    DATE_LOCALE,
                                                 )}
                                                 {v.toolId === value.toolId
                                                     ? " · in use"

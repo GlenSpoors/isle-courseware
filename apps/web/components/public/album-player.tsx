@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import React, { useEffect, useRef, useState } from "react";
 import { pickedNow, shuffled } from "@/lib/shuffle-order";
 
@@ -196,7 +197,7 @@ export default function AlbumPlayer({
                             <span className="wp-trk-time">
                                 {plays && (
                                     <span className="wp-plays" data-testid="track-plays">
-                                        {(plays[t.id]?.all ?? 0).toLocaleString("en-AU")}
+                                        {(plays[t.id]?.all ?? 0).toLocaleString(DATE_LOCALE)}
                                         {plays[t.id]?.all === 1 ? " play" : " plays"}
                                     </span>
                                 )}

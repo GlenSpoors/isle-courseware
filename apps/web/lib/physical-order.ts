@@ -6,7 +6,12 @@ import OrderModel from "@models/Order";
 import DomainModel from "@models/Domain";
 import UserModel from "@models/User";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml, getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    countryOf,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { error } from "@/services/logger";
 import { choiceOptions } from "@/lib/product-variants";
 
@@ -152,9 +157,11 @@ export async function recordPhysicalOrder(
         }
         const course: any = await (CourseModel as any).findOne({ domain: domainId, courseId: membership.entityId });
         const worldRate = course?.details?.physical?.shipWorld;
+        const site: any = await (DomainModel as any).findById(domainId);
+        const home = countryOf(site?.settings).code;
         const made = await createOrder(domainId, invoiceId, session, {
             shippingPaid,
-            underpaid: (country) => country !== "AU" && typeof worldRate === "number" && shippingPaid < worldRate,
+            underpaid: (country) => country !== home && typeof worldRate === "number" && shippingPaid < worldRate,
         });
         if (made) await sendOrderEmails(domainId, membership.userId, [made]);
     } catch (e: any) {

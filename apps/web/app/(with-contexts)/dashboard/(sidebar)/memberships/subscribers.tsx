@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { planPriceText } from "@courselit/utils";
+import { useContext, useEffect, useState } from "react";
+import { SiteInfoContext } from "@components/contexts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@courselit/components-library";
 import { useGraphQLFetch } from "@/hooks/use-graphql-fetch";
@@ -9,10 +11,9 @@ import { TOAST_TITLE_ERROR } from "@ui-config/strings";
 type Subscriber = { membershipId: string; name: string; email: string; planId: string; paying: boolean; ending: boolean };
 type Plan = { planId: string; name: string; type: string; subscriptionMonthlyAmount?: number; subscriptionYearlyAmount?: number };
 
-const price = (p: Plan) => (p.subscriptionYearlyAmount ? `$${p.subscriptionYearlyAmount}/year` : p.subscriptionMonthlyAmount ? `$${p.subscriptionMonthlyAmount}/month` : p.type);
-
 /** The people on a membership, and moving one of them to another of its plans. */
 export function Subscribers({ communityId, plans, onMoved }: { communityId: string; plans: Plan[]; onMoved: () => void }) {
+    const currency = useContext(SiteInfoContext).currencyISOCode || "aud";
     const fetch = useGraphQLFetch();
     const { toast } = useToast();
     const [people, setPeople] = useState<Subscriber[] | null>(null);
@@ -72,7 +73,7 @@ export function Subscribers({ communityId, plans, onMoved }: { communityId: stri
                                     <div className="text-neutral-500">{person.email}</div>
                                 </td>
                                 <td className="py-2 pr-3">
-                                    {plan ? `${plan.name} (${price(plan)})` : "an archived plan"}
+                                    {plan ? `${plan.name} (${planPriceText(plan, currency)})` : "an archived plan"}
                                     <div className="text-neutral-500">{person.ending ? "set to end" : person.paying ? "pays through Stripe" : "no payment attached"}</div>
                                 </td>
                                 <td className="py-2">
@@ -88,7 +89,7 @@ export function Subscribers({ communityId, plans, onMoved }: { communityId: stri
                                                 <select className="ml-2 rounded border p-1" aria-label="New plan" value={moving.planId} onChange={(e) => setMoving({ ...moving, planId: e.target.value })}>
                                                     {targets.filter((p) => p.planId !== person.planId).map((p) => (
                                                         <option key={p.planId} value={p.planId}>
-                                                            {p.name} ({price(p)})
+                                                            {p.name} ({planPriceText(p, currency)})
                                                         </option>
                                                     ))}
                                                 </select>

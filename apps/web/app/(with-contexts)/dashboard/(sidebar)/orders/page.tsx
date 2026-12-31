@@ -1,6 +1,11 @@
 "use client";
 
-import { roundMoney } from "@courselit/utils";
+import {
+    DATE_LOCALE,
+    countryOf,
+    formatMoney,
+    roundMoney,
+} from "@courselit/utils";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { SiteInfoContext } from "@components/contexts";
 import { parcelMessage, postageDifference, PAY_LINK, MAX_PARCELS } from "@/lib/parcels-core";
@@ -51,7 +56,11 @@ type Parcel = {
     emailedAt: string | null;
 };
 
-const money = (n: number) => `A$${(roundMoney(Number(n) || 0)).toFixed(2)}`;
+/** Writes an amount in the site's own currency. */
+const useMoney = () => {
+    const { currencyISOCode } = useContext(SiteInfoContext);
+    return (n: number) => formatMoney(n, currencyISOCode || "aud");
+};
 const isOpen = (o: Order) => o.status === "to-pack" || o.status === "packed";
 
 const PRINT_LABELS: Record<string, string> = {
@@ -70,6 +79,8 @@ const LABELS: Record<string, string> = {
 
 /** Orders for physical items: the delivery address, and moving each one along (the buyer is emailed when it is sent). */
 export default function OrdersPage() {
+    const money = useMoney();
+    const home = countryOf(useContext(SiteInfoContext));
     const fetch = useGraphQLFetch();
     const { toast } = useToast();
     const [orders, setOrders] = useState<Order[]>([]);
@@ -267,11 +278,10 @@ export default function OrdersPage() {
                                 <span className="text-sm">
                                     {LABELS[o.status] ?? o.status} ·{" "}
                                     {new Date(o.date).toLocaleDateString(
-                                        "en-AU",
+                                        DATE_LOCALE,
                                     )}{" "}
-                                    · invoice {o.invoiceNumber || "-"} · A$
-                                    {o.amount.toFixed(2)} (postage A$
-                                    {o.shippingPaid.toFixed(2)})
+                                    · invoice {o.invoiceNumber || "-"} ·{" "}
+                                    {money(o.amount)} (postage {money(o.shippingPaid)})
                                 </span>
                             </div>
                             <p className="mt-1 text-sm">
@@ -390,8 +400,8 @@ export default function OrdersPage() {
                             )}
                             {o.checkShipping && (
                                 <p className="mt-1 text-sm font-medium text-red-700">
-                                    Overseas address but only the Australian
-                                    postage was paid: check before sending.
+                                    Overseas address but only the postage within{" "}
+                                    {home.name} was paid: check before sending.
                                 </p>
                             )}
                             {o.status !== "cancelled" &&
@@ -457,7 +467,7 @@ export default function OrdersPage() {
                                     Sent{" "}
                                     {o.sentAt
                                         ? new Date(o.sentAt).toLocaleDateString(
-                                              "en-AU",
+                                              DATE_LOCALE,
                                           )
                                         : ""}
                                     {o.trackingNumber
@@ -493,6 +503,7 @@ function ParcelLine({
     onUndo: (parcelId: string) => void;
     onWaive: (parcelId: string) => void;
 }) {
+    const money = useMoney();
     const open = isOpen(o);
     if (!parcel) {
         if (!open) return null;
@@ -530,7 +541,7 @@ function ParcelLine({
                 {parcel.extra?.status === "cancelled" && diff > 0 && <> · extra {money(diff)} covered by you</>}
                 {parcel.action === "none" && !parcel.extra && diff > 0 && <> · extra {money(diff)} covered by you</>}
                 {parcel.action === "none" && diff < 0 && <> · {money(-diff)} less than paid, not refunded</>}
-                {parcel.emailedAt && <span className="text-neutral-500"> · buyer emailed {new Date(parcel.emailedAt).toLocaleDateString("en-AU")}</span>}
+                {parcel.emailedAt && <span className="text-neutral-500"> · buyer emailed {new Date(parcel.emailedAt).toLocaleDateString(DATE_LOCALE)}</span>}
             </p>
             {open && (
                 <div className="mt-1 flex flex-wrap gap-2">
@@ -574,7 +585,8 @@ function ParcelPanel({
 }) {
     const fetch = useGraphQLFetch();
     const { toast } = useToast();
-    const siteinfo: any = useContext(SiteInfoContext);
+    const siteinfo = useContext(SiteInfoContext);
+    const money = useMoney();
     const all = [o, ...candidates];
     const [ids, setIds] = useState<string[]>(startIds.filter((id) => all.some((x) => x.orderId === id)));
     const [count, setCount] = useState(1);
@@ -594,6 +606,7 @@ function ParcelPanel({
         paid,
         action,
         site: siteinfo?.title || "",
+        currency: siteinfo.currencyISOCode || "aud",
     });
     const [subject, setSubject] = useState(suggested.subject);
     const [message, setMessage] = useState(suggested.message);
@@ -657,7 +670,7 @@ function ParcelPanel({
                                 disabled={x.orderId === o.orderId}
                                 onChange={(e) => setIds(e.target.checked ? [...ids, x.orderId] : ids.filter((id) => id !== x.orderId))}
                             />
-                            {x.item} · {new Date(x.date).toLocaleDateString("en-AU")} · postage paid {money(x.shippingPaid)}
+                            {x.item} · {new Date(x.date).toLocaleDateString(DATE_LOCALE)} · postage paid {money(x.shippingPaid)}
                         </label>
                     ))}
                 </fieldset>
@@ -676,7 +689,7 @@ function ParcelPanel({
                     />
                 </label>
                 <label className="flex items-center gap-1">
-                    Postage it costs in all, A$
+                    Postage it costs in all, {(siteinfo.currencyISOCode || "aud").toUpperCase()}
                     <input
                         aria-label="Postage it costs"
                         type="number"

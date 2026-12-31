@@ -14,12 +14,16 @@ import UserModel from "@models/User";
 import { grantIncludedAccess, includedProductIds } from "@/lib/tier-access";
 import { getPaymentMethodFromSettings } from "@/payments-new";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml, getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    escapeHtml,
+    getEmailFrom,
+    planPriceText,
+} from "@courselit/utils";
 import { error } from "@/services/logger";
 
 export const planAmount = (plan: any): number => Number(plan?.subscriptionYearlyAmount || plan?.subscriptionMonthlyAmount || 0);
 export const planInterval = (plan: any): "month" | "year" => (plan?.subscriptionYearlyAmount ? "year" : "month");
-const priceText = (plan: any) => `A$${planAmount(plan).toFixed(2)} a ${planInterval(plan)}`;
 
 export async function changePlan({
     domain,
@@ -98,7 +102,7 @@ async function tellMember(site: any, membership: any, before: any, after: any, c
             subject: `Your ${community?.name || "membership"} plan has changed`,
             body: brandedEmail({
                 siteTitle: title,
-                bodyHtml: `<p style="margin:0 0 10px">Your plan for <strong>${escapeHtml(community?.name || "your membership")}</strong> is now <strong>${escapeHtml(after.name)}</strong>${membership.subscriptionId ? ` (${escapeHtml(priceText(after))})` : ""}${before ? `, instead of ${escapeHtml(before.name)}` : ""}.</p>${money ? `<p style="margin:0 0 10px">${escapeHtml(money)}</p>` : ""}<p style="margin:0;color:#6c645a">What your plan includes is in My content. If this is not what you asked for, reply to this email.</p>`,
+                bodyHtml: `<p style="margin:0 0 10px">Your plan for <strong>${escapeHtml(community?.name || "your membership")}</strong> is now <strong>${escapeHtml(after.name)}</strong>${membership.subscriptionId ? ` (${escapeHtml(planPriceText(after, site.settings?.currencyISOCode || "aud"))})` : ""}${before ? `, instead of ${escapeHtml(before.name)}` : ""}.</p>${money ? `<p style="margin:0 0 10px">${escapeHtml(money)}</p>` : ""}<p style="margin:0;color:#6c645a">What your plan includes is in My content. If this is not what you asked for, reply to this email.</p>`,
             }),
             from: getEmailFrom({ name: title, email: process.env.EMAIL_FROM || "" }),
         });

@@ -12,6 +12,7 @@ import { addMailJob } from "@/services/queue";
 import {
     brandedEmail,
     escapeHtml,
+    formatMoney,
     getEmailFrom,
     roundMoney,
 } from "@courselit/utils";
@@ -233,10 +234,10 @@ export async function completeExtraPostage(domain: any, session: any) {
         if (to) {
             await addMailJob({
                 to: [to],
-                subject: `Extra postage paid: A$${paid.toFixed(2)}`,
+                subject: `Extra postage paid: ${formatMoney(paid, session.metadata.currencyISOCode || domain.settings.currencyISOCode)}`,
                 body: brandedEmail({
                     siteTitle: domain.settings?.title || "",
-                    bodyHtml: `<p style="margin:0 0 10px">${escapeHtml(buyer?.email || "A buyer")} paid A$${paid.toFixed(2)} extra postage for ${parcel.orderIds.length > 1 ? `${parcel.orderIds.length} orders` : "an order"} going in ${parcel.parcels} parcel${parcel.parcels > 1 ? "s" : ""}. It can be sent now (Orders page).</p>`,
+                    bodyHtml: `<p style="margin:0 0 10px">${escapeHtml(buyer?.email || "A buyer")} paid ${formatMoney(paid, session.metadata.currencyISOCode || domain.settings.currencyISOCode)} extra postage for ${parcel.orderIds.length > 1 ? `${parcel.orderIds.length} orders` : "an order"} going in ${parcel.parcels} parcel${parcel.parcels > 1 ? "s" : ""}. It can be sent now (Orders page).</p>`,
                 }),
                 from: getEmailFrom({ name: domain.settings?.title || domain.name, email: process.env.EMAIL_FROM || "" }),
             });

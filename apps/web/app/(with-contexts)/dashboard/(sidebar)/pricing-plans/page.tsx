@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { planPriceText } from "@courselit/utils";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { SiteInfoContext } from "@components/contexts";
 import DashboardContent from "@components/admin/dashboard-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,18 +71,6 @@ const fromPlan = (plan: any): Draft => ({
     productIds: plan.productIds ?? [],
 });
 
-const priceOf = (plan: any) => {
-    const type = String(plan.type).toLowerCase();
-    if (type === "free") return "Free";
-    if (type === "onetime") return `${plan.oneTimeAmount} once`;
-    if (type === "emi") return `${plan.emiAmount} × ${plan.emiTotalInstallments}`;
-    if (plan.subscriptionMonthlyAmount)
-        return `${plan.subscriptionMonthlyAmount} a month`;
-    if (plan.subscriptionYearlyAmount)
-        return `${plan.subscriptionYearlyAmount} a year`;
-    return type;
-};
-
 const num = (value: string) => (value.trim() === "" ? undefined : Number(value));
 
 /**
@@ -89,6 +79,7 @@ const num = (value: string) => (value.trim() === "" ? undefined : Number(value))
  * neither is offered everywhere. The Free plan is built in and always here.
  */
 export default function PricingPlansPage() {
+    const currency = useContext(SiteInfoContext).currencyISOCode || "aud";
     const { toast } = useToast();
     const fetch = useGraphQLFetch();
     const [plans, setPlans] = useState<any[]>([]);
@@ -277,7 +268,7 @@ export default function PricingPlansPage() {
                                 <p className="font-medium">
                                     {plan.name}{" "}
                                     <span className="font-normal text-muted-foreground">
-                                        {priceOf(plan)}
+                                        {planPriceText(plan, currency)}
                                     </span>
                                     {plan.builtin && (
                                         <span className="ml-2 rounded border border-black px-1.5 text-xs">

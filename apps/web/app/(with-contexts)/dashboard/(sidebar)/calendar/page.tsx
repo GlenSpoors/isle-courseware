@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Copy, RefreshCw } from "lucide-react";
 import DashboardContent from "@components/admin/dashboard-content";
@@ -11,7 +12,7 @@ import { EventList, MonthCalendar, type EventRow } from "./month";
 import SiteEvents from "./site-events";
 
 const dayKey = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-AU", {
+    new Date(iso).toLocaleDateString(DATE_LOCALE, {
         weekday: "long",
         day: "numeric",
         month: "long",

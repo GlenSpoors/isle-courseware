@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import DashboardContent from "@components/admin/dashboard-content";
 import useProduct from "@/hooks/use-product";
 import { AddressContext } from "@components/contexts";
-import { FetchBuilder, truncate } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder, truncate } from "@courselit/utils";
 import {
     Constants,
     ProductDiscussionReportStatus,
@@ -450,7 +450,7 @@ export default function ProductDiscussionReportsPage() {
                                                     {new Date(
                                                         report.createdAt,
                                                     ).toLocaleDateString(
-                                                        "en-AU",
+                                                        DATE_LOCALE,
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-right">

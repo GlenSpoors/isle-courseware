@@ -1,3 +1,4 @@
+import { countryOf, deliveryCountries } from "@courselit/utils";
 import Payment, { CartProps, InitiateProps } from "./payment";
 import { responses } from "../config/strings";
 import Stripe from "stripe";
@@ -86,6 +87,7 @@ export default class StripePayment implements Payment {
         }
         if (physical && sessionPayload.mode === "payment") {
             const currency = this.siteinfo.currencyISOCode;
+            const home = countryOf(this.siteinfo);
             const rate = (label: string, dollars: number) => ({
                 shipping_rate_data: {
                     type: "fixed_amount",
@@ -94,13 +96,13 @@ export default class StripePayment implements Payment {
                 },
             });
             sessionPayload.shipping_address_collection = {
-                allowed_countries:
-                    physical.shipWorld === null
-                        ? ["AU"]
-                        : ["AU", "NZ", "US", "CA", "GB", "IE", "DE", "FR", "NL", "SG", "JP"],
+                allowed_countries: deliveryCountries(
+                    home.code,
+                    physical.shipWorld !== null,
+                ),
             };
             sessionPayload.shipping_options = [
-                rate(physical.shipWorld === null ? "Postage (Australia)" : "Postage within Australia", physical.shipAu),
+                rate(physical.shipWorld === null ? `Postage (${home.name})` : `Postage within ${home.name}`, physical.shipAu),
                 ...(physical.shipWorld === null ? [] : [rate("Postage overseas", physical.shipWorld)]),
             ];
             sessionPayload.metadata = { ...metadata, physical: "1" };
@@ -114,6 +116,7 @@ export default class StripePayment implements Payment {
     /** One checkout for everything in a cart: a line for each thing and one postage charge. */
     async initiateCart({ cartId, currencyISOCode, origin, lines, postage }: CartProps) {
         const currency = this.siteinfo.currencyISOCode;
+        const home = countryOf(this.siteinfo);
         const rate = (label: string, dollars: number) => ({
             shipping_rate_data: {
                 type: "fixed_amount",
@@ -139,13 +142,13 @@ export default class StripePayment implements Payment {
         };
         if (postage) {
             payload.shipping_address_collection = {
-                allowed_countries:
-                    postage.world === null
-                        ? ["AU"]
-                        : ["AU", "NZ", "US", "CA", "GB", "IE", "DE", "FR", "NL", "SG", "JP"],
+                allowed_countries: deliveryCountries(
+                    home.code,
+                    postage.world !== null,
+                ),
             };
             payload.shipping_options = [
-                rate(postage.world === null ? "Postage (Australia)" : "Postage within Australia", postage.au),
+                rate(postage.world === null ? `Postage (${home.name})` : `Postage within ${home.name}`, postage.au),
                 ...(postage.world === null ? [] : [rate("Postage overseas", postage.world)]),
             ];
         }

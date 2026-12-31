@@ -15,6 +15,7 @@ export const SettingsSchema = new mongoose.Schema<SiteInfo>({
     // Grade bands for weighted totals: [{ grade: "HD", min: 85, label: "High Distinction" }, ...], highest first.
     gradeBands: { type: mongoose.Schema.Types.Mixed },
     // Who is selling, shown on tax invoices and receipts (the ABN and whether GST is charged).
+    country: { type: String },
     businessName: { type: String },
     businessAbn: { type: String },
     businessGst: { type: Boolean },

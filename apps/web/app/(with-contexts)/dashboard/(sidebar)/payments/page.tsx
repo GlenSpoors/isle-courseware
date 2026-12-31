@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { DATE_LOCALE, countryOf } from "@courselit/utils";
+import { useCallback, useContext, useEffect, useState } from "react";
+import { SiteInfoContext } from "@components/contexts";
 import DashboardContent from "@components/admin/dashboard-content";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@courselit/components-library";
@@ -34,6 +36,7 @@ type Row = {
 
 /** Paid orders, with a Refund button (full refund through Stripe, a credit note is emailed and access ends). */
 export default function PaymentsPage() {
+    const siteinfo = useContext(SiteInfoContext);
     const fetch = useGraphQLFetch();
     const { toast } = useToast();
     const [rows, setRows] = useState<Row[]>([]);
@@ -180,7 +183,9 @@ export default function PaymentsPage() {
                                 <th className="p-2">Buyer</th>
                                 <th className="p-2">Item</th>
                                 <th className="p-2 text-right">Amount</th>
-                                <th className="p-2 text-right">GST</th>
+                                <th className="p-2 text-right">
+                                    {countryOf(siteinfo).tax?.name ?? "Tax"}
+                                </th>
                                 <th className="p-2"></th>
                             </tr>
                         </thead>
@@ -199,7 +204,7 @@ export default function PaymentsPage() {
                                 <tr key={row.invoiceId} className="border-t">
                                     <td className="p-2">
                                         {new Date(row.date).toLocaleDateString(
-                                            "en-AU",
+                                            DATE_LOCALE,
                                         )}
                                     </td>
                                     <td className="p-2">{row.number || "-"}</td>
@@ -439,7 +444,7 @@ export default function PaymentsPage() {
                                                             ? new Date(
                                                                   row.endsAt,
                                                               ).toLocaleDateString(
-                                                                  "en-AU",
+                                                                  DATE_LOCALE,
                                                               )
                                                             : "at the end of the period"}
                                                     </span>

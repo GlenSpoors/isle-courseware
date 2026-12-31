@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useContext } from "react";
 import { Music } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +14,7 @@ export default function PlaysCard({ product }: { product: ProductWithAdminProps 
     const tracks = (product.lessons ?? []).filter((l) => String(l.type).toLowerCase() === "audio");
     const plays = usePlays(address.backend, product.courseId, tracks.length > 0);
     if (!plays || !tracks.length) return null;
-    const n = (x?: number) => (x ?? 0).toLocaleString("en-AU");
+    const n = (x?: number) => (x ?? 0).toLocaleString(DATE_LOCALE);
 
     return (
         <Card className="mt-4" data-testid="plays-card">

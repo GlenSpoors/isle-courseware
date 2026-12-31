@@ -1,5 +1,6 @@
 "use client";
 
+import { DATE_LOCALE } from "@courselit/utils";
 import { useEffect, useRef, useState } from "react";
 import type { Plays } from "@/lib/track-plays";
 
@@ -51,4 +52,4 @@ export function usePlays(backend: string, courseId: string | undefined, ask = tr
     return plays;
 }
 
-export const playsWords = (n: number) => `${n.toLocaleString("en-AU")} play${n === 1 ? "" : "s"}`;
+export const playsWords = (n: number) => `${n.toLocaleString(DATE_LOCALE)} play${n === 1 ? "" : "s"}`;

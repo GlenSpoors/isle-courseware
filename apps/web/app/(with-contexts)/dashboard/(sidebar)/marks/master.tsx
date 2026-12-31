@@ -9,7 +9,7 @@ import {
     useState,
 } from "react";
 import { AddressContext } from "@components/contexts";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import { useToast } from "@courselit/components-library";
 import { TOAST_TITLE_ERROR } from "@ui-config/strings";
 import { download, parseCsv, toCsv } from "./csv";
@@ -1262,7 +1262,7 @@ function CellPanel({
                 <ul className="space-y-1 text-xs text-muted-foreground">
                     {history.map((h, i) => (
                         <li key={i}>
-                            {new Date(h.at).toLocaleString("en-AU")} ·{" "}
+                            {new Date(h.at).toLocaleString(DATE_LOCALE)} ·{" "}
                             {h.byName}: {h.action}
                             {h.action === "set" || h.action === "clear"
                                 ? ` ${h.from ?? "–"} → ${h.to ?? "–"}`

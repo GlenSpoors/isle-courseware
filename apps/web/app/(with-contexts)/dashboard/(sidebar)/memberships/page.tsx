@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { planPriceText, taxOf } from "@courselit/utils";
+import { useCallback, useContext, useEffect, useState } from "react";
+import { SiteInfoContext } from "@components/contexts";
 import DashboardContent from "@components/admin/dashboard-content";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@courselit/components-library";
@@ -30,11 +32,14 @@ type Plan = {
 type Tier = { communityId: string; name: string; members: number; plans: Plan[]; enabled?: boolean };
 type PlanForm = { name: string; price: string; period: string } & Rule;
 
-const price = (p: Plan) =>
-    p.subscriptionMonthlyAmount ? `$${p.subscriptionMonthlyAmount}/month` : p.subscriptionYearlyAmount ? `$${p.subscriptionYearlyAmount}/year` : p.oneTimeAmount ? `$${p.oneTimeAmount} once` : p.emiAmount ? `$${p.emiAmount} instalments` : p.type === "free" ? "free" : p.type;
-
 const same = (a: string[], b: string) => a.some((x) => x.toLowerCase() === b.toLowerCase());
 const toggle = (list: string[], value: string, on: boolean) => (on ? [...list, value] : list.filter((x) => x.toLowerCase() !== value.toLowerCase()));
+
+/** "Prices include GST.", or nothing when the business is not registered for a tax. */
+function TaxNote() {
+    const tax = taxOf(useContext(SiteInfoContext));
+    return tax ? <p className="text-sm text-neutral-500">Prices include {tax.name}.</p> : null;
+}
 
 /** The "what does it include" choices, used for every plan and for new ones. */
 function RuleEditor({ rule, brands, onChange, idPrefix }: { rule: Rule; brands: string[]; onChange: (r: Rule) => void; idPrefix: string }) {
@@ -101,6 +106,8 @@ const summary = (r: Rule) =>
  * ticked inside the plan. New releases of an included kind or brand reach members at once.
  */
 export default function MembershipsPage() {
+    const siteinfo = useContext(SiteInfoContext);
+    const currency = siteinfo.currencyISOCode || "aud";
     const fetch = useGraphQLFetch();
     const { toast } = useToast();
     const [tiers, setTiers] = useState<Tier[]>([]);
@@ -177,7 +184,7 @@ export default function MembershipsPage() {
             ) : (
                 <>
                     <RuleEditor rule={{ all: f.all, brands: f.brands, kinds: f.kinds }} brands={brands} idPrefix={prefix} onChange={(r) => set({ ...f, ...r })} />
-                    <p className="text-sm text-neutral-500">Prices include GST.</p>
+                    <TaxNote />
                 </>
             )}
         </>
@@ -256,7 +263,7 @@ export default function MembershipsPage() {
                             >
                                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                                     <h3 className="font-semibold">
-                                        {p.name} <span className="font-normal text-neutral-600">({price(p)})</span>
+                                        {p.name} <span className="font-normal text-neutral-600">({planPriceText(p, currency)})</span>
                                     </h3>
                                     <span className="text-sm text-neutral-600">
                                         {p.type === "free" ? (

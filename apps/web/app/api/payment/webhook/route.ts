@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
                 metadata = {
                     membershipId: owner.membershipId,
                     invoiceId: "",
-                    currencyISOCode: object.currency ?? "aud",
+                    currencyISOCode: object.currency ?? domain.settings.currencyISOCode,
                 };
             }
         }

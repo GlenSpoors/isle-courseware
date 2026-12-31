@@ -95,7 +95,7 @@ export interface PhysicalDetails {
     enabled: boolean;
     // Copies in stock; null = not counted (made to order).
     stock: number | null;
-    // Postage in dollars for Australia, and for the rest of the world (null = Australia only).
+    // Postage within the business's own country (whichever it is, despite the name), and to the rest of the world (null = home only).
     shipAu: number;
     shipWorld: number | null;
     // e.g. "Ships in 2-3 weeks".

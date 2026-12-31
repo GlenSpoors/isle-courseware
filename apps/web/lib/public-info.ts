@@ -2,7 +2,7 @@
  * What anyone may read about this site from elsewhere (app/api/public): its products on sale, its public posts and its public
  * events. The same things the shop, blog and events pages show, as data, so another website or program can list them.
  */
-import { productPath } from "@courselit/utils";
+import { DATE_LOCALE, productPath } from "@courselit/utils";
 import mongoose from "mongoose";
 import CourseModel from "@models/Course";
 import MembershipModel from "@models/Membership";
@@ -42,7 +42,7 @@ export function priceOf(
     const code = (currency || "AUD").toUpperCase();
     let money: string;
     try {
-        money = new Intl.NumberFormat("en-AU", {
+        money = new Intl.NumberFormat(DATE_LOCALE, {
             style: "currency",
             currency: code,
         }).format(amount);

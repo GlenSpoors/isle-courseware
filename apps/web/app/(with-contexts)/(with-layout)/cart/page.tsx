@@ -1,5 +1,6 @@
 "use client";
 
+import { countryOf, taxOf } from "@courselit/utils";
 import { useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
@@ -79,6 +80,8 @@ export default function CartPage() {
 
     const symbol =
         getSymbolFromCurrency(siteinfo.currencyISOCode || "AUD") || "$";
+    const home = countryOf(siteinfo);
+    const tax = taxOf(siteinfo);
     const money = (n: number) => `${symbol}${n.toFixed(2)}`;
     const cart = priced?.of === key ? priced.cart : null;
 
@@ -256,12 +259,12 @@ export default function CartPage() {
                             {cart.postageAu !== null && (
                                 <>
                                     <div className="flex justify-between">
-                                        <span>Postage within Australia</span>
+                                        <span>Postage within {home.name}</span>
                                         <span>{money(cart.postageAu)}</span>
                                     </div>
                                     <div className="text-muted-foreground">
                                         {cart.postageWorld === null
-                                            ? "Posted within Australia only."
+                                            ? `Posted within ${home.name} only.`
                                             : `Overseas postage: ${money(cart.postageWorld)} (chosen at payment).`}
                                     </div>
                                 </>
@@ -275,8 +278,9 @@ export default function CartPage() {
                                 </span>
                             </div>
                             <div className="text-muted-foreground">
-                                Prices include GST. A discount code can be
-                                entered on the payment page.
+                                {tax ? `Prices include ${tax.name}. ` : ""}A
+                                discount code can be entered on the payment
+                                page.
                             </div>
                         </div>
                         {!isIn && (

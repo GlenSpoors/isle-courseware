@@ -4,6 +4,7 @@ import CourseModel from "@models/Course";
 import CommunityModel from "@models/Community";
 import { addMailJob } from "@/services/queue";
 import {
+    DATE_LOCALE,
     brandedEmail,
     emailButton,
     escapeHtml,
@@ -44,9 +45,9 @@ export async function notifyPaymentFailed(domain: any, invoice: any, origin: str
         }
         const settings = domain.settings || {};
         const siteTitle = settings.title || domain.name;
-        const amount = formatMoney((invoice.amount_due ?? invoice.amount_remaining ?? 0) / 100, invoice.currency || "aud");
+        const amount = formatMoney((invoice.amount_due ?? invoice.amount_remaining ?? 0) / 100, invoice.currency || settings.currencyISOCode || "aud");
         const next = invoice.next_payment_attempt
-            ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() })
+            ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() })
             : null;
         const from = getEmailFrom({ name: siteTitle, email: process.env.EMAIL_FROM || "" });
         const link = `${origin}/dashboard/my-content/products`;

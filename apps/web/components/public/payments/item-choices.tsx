@@ -1,5 +1,6 @@
 "use client";
 
+import { countryOf } from "@courselit/utils";
 import {
     MAX_LINES,
     MAX_QUANTITY,
@@ -9,6 +10,8 @@ import {
     soldOut,
     variantFor,
 } from "@/lib/product-variants";
+import { useContext } from "react";
+import { SiteInfoContext } from "@components/contexts";
 import type { PhysicalDetails, ProductOption } from "@/lib/product-details";
 
 export interface ChoiceLine {
@@ -55,6 +58,7 @@ export function ItemChoices({
     // One combination only, without the "add another" link (the cart takes them one at a time).
     single?: boolean;
 }) {
+    const home = countryOf(useContext(SiteInfoContext));
     const options = physical.options ?? [];
     const set = (at: number, change: Partial<ChoiceLine>) => onChange(lines.map((l, i) => (i === at ? { ...l, ...change } : l)));
     const answer = (at: number, optionIndex: number, value: string) => {
@@ -147,7 +151,7 @@ export function ItemChoices({
                         <span className="font-normal text-muted-foreground">
                             {" "}
                             plus postage: {symbol}
-                            {Number(physical.shipAu).toFixed(2)} within Australia
+                            {Number(physical.shipAu).toFixed(2)} within {home.name}
                             {physical.shipWorld !== null && physical.shipWorld !== undefined ? `, ${symbol}${Number(physical.shipWorld).toFixed(2)} overseas` : ""}
                         </span>
                     </p>

@@ -11,7 +11,7 @@ import type {
     TextEditorContent,
     Typeface,
 } from "@courselit/common-models";
-import { checkPermission, FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder, checkPermission } from "@courselit/utils";
 import { Constants, UIConstants } from "@courselit/common-models";
 import { Theme } from "@courselit/page-models";
 export { getPlanPrice } from "@courselit/utils";
@@ -36,7 +36,7 @@ export const formattedLocaleDate = (
 
     return isNaN(time)
         ? ""
-        : new Date(time).toLocaleString("en-AU", {
+        : new Date(time).toLocaleString(DATE_LOCALE, {
               year: "numeric",
               month: monthFormat || "short",
               day: "numeric",
@@ -149,6 +149,8 @@ export const getSiteInfo = cache(
                         caption
                     },
                     currencyISOCode,
+                    country,
+                    businessGst,
                     paymentMethod,
                     stripeKey,
                     codeInjectionHead,

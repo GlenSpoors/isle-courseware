@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DashboardContent from "@components/admin/dashboard-content";
 import { AddressContext } from "@components/contexts";
-import { FetchBuilder } from "@courselit/utils";
+import { DATE_LOCALE, FetchBuilder } from "@courselit/utils";
 import { DEFAULT_GRADE_BANDS, gradeFor, type GradeBand } from "@/lib/grades";
 
 interface Mark {
@@ -27,7 +27,7 @@ export default function ResultsStatement() {
     const [marks, setMarks] = useState<Mark[]>([]);
     const [bands, setBands] = useState<GradeBand[]>(DEFAULT_GRADE_BANDS);
     const [courseBands, setCourseBands] = useState<Record<string, GradeBand[]>>({});
-    const [who, setWho] = useState<{ name: string; email: string; issuer: string; abn: string } | null>(null);
+    const [who, setWho] = useState<{ name: string; email: string; issuer: string; abn: string; businessNumber: string } | null>(null);
     // ?user=<id>: staff issuing a statement for a student (released marks, in the courses the staff member can see).
     const forUser = useSearchParams()?.get("user") || "";
     const [error, setError] = useState("");
@@ -80,8 +80,8 @@ export default function ResultsStatement() {
                         <p className="mt-1 text-sm">
                             <strong>{who.name}</strong> ({who.email})
                             <br />
-                            Issued {new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })} by {who.issuer}
-                            {who.abn ? `, ABN ${who.abn}` : ""}
+                            Issued {new Date().toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric" })} by {who.issuer}
+                            {who.abn ? `, ${who.businessNumber} ${who.abn}` : ""}
                         </p>
                     )}
                 </header>
