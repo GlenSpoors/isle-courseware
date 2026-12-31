@@ -7,17 +7,7 @@ import OrderModel from "@models/Order";
 import CourseModel from "@models/Course";
 import UserModel from "@models/User";
 import InvoiceModel from "@models/Invoice";
-import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission } from "@courselit/utils";
-import constants from "@/config/constants";
-
-const { permissions } = constants;
-const assertManager = (ctx: GQLContext) => {
-    checkIfAuthenticated(ctx);
-    if (!checkPermission(ctx.user.permissions, [permissions.manageSettings])) {
-        throw new Error("You are not allowed to do this");
-    }
-};
+import { assertManager } from "@/lib/graphql";
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const num = (v: unknown, min = 0): number | undefined => {

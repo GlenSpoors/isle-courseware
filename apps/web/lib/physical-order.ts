@@ -6,8 +6,7 @@ import OrderModel from "@models/Order";
 import DomainModel from "@models/Domain";
 import UserModel from "@models/User";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import { brandedEmail, escapeHtml, getEmailFrom } from "@courselit/utils";
 import { error } from "@/services/logger";
 import { choiceOptions } from "@/lib/product-variants";
 

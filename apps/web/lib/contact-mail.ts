@@ -1,6 +1,5 @@
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import { brandedEmail, escapeHtml, getEmailFrom } from "@courselit/utils";
 
 export type ContactMessage = { name: string; email: string; message: string; page?: string };
 

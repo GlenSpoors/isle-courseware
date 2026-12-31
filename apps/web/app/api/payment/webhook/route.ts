@@ -1,3 +1,4 @@
+import { roundMoney } from "@courselit/utils";
 import { NextRequest } from "next/server";
 import DomainModel, { Domain } from "@models/Domain";
 import MembershipModel from "@models/Membership";
@@ -100,7 +101,7 @@ export async function POST(req: NextRequest) {
             } else if (refundedInvoice) {
                 // A part refund: record whatever has not been recorded yet (one credit note per new amount).
                 const refundedNow = Math.round(body.data.object.amount_refunded) / 100;
-                const delta = Math.round((refundedNow - ((refundedInvoice as any).refundedTotal || 0)) * 100) / 100;
+                const delta = roundMoney(refundedNow - ((refundedInvoice as any).refundedTotal || 0));
                 if (delta > 0.004) {
                     await processPartRefund(
                         domain._id,

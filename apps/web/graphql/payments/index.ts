@@ -8,7 +8,7 @@ import PaymentPlanModel from "@models/PaymentPlan";
 import UserModel from "@models/User";
 import CourseModel from "@models/Course";
 import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission } from "@courselit/utils";
+import { checkPermission, roundMoney } from "@courselit/utils";
 import constants from "@/config/constants";
 import { getPaymentMethodFromSettings } from "@/payments-new";
 import { processPartRefund, processRefund } from "@/lib/refund";
@@ -68,7 +68,7 @@ async function getPaymentsList(ctx: GQLContext) {
                 processor: i.paymentProcessor,
                 refunded: !!i.refundedAt,
                 refundedTotal: i.refundedTotal || 0,
-                refundable: i.refundedAt ? 0 : Math.round((i.amount - (i.refundedTotal || 0)) * 100) / 100,
+                refundable: i.refundedAt ? 0 : roundMoney(i.amount - (i.refundedTotal || 0)),
                 partRefunds: (i.partRefunds || []).map((p: any) => ({ number: p.number, amount: p.amount, reason: p.reason || "" })),
                 refundNumber: i.refundNumber || "",
                 endsAt: m?.cancelAtPeriodEnd && m?.status === "active" ? m.accessUntil || null : null,
@@ -118,9 +118,9 @@ async function refundPart(ctx: GQLContext, invoiceId: string, amountIn: number, 
     if (!invoice) throw new Error("That payment was not found");
     if (invoice.refundedAt) throw new Error("This payment has already been refunded");
     if (invoice.paymentProcessor !== "stripe") throw new Error("Only Stripe payments can be refunded from here");
-    const amount = Math.round(Number(amountIn) * 100) / 100;
+    const amount = roundMoney(Number(amountIn));
     const before = invoice.refundedTotal || 0;
-    const left = Math.round((invoice.amount - before) * 100) / 100;
+    const left = roundMoney(invoice.amount - before);
     if (!(amount > 0)) throw new Error("Give an amount above zero");
     if (amount > left) throw new Error(`At most ${left.toFixed(2)} can still be refunded on this payment`);
     const stripe = await stripeFor(ctx);

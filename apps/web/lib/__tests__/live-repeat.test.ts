@@ -2,7 +2,7 @@ import {
     currentOccurrence,
     describeRepeat,
     sessionOccurrences,
-} from "../live-repeat";
+} from "@courselit/utils";
 
 const far = { horizon: Date.UTC(2030, 0, 1) };
 const dates = (session: any) =>

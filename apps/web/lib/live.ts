@@ -1,4 +1,4 @@
-import type { LiveRepeat } from "@/lib/live-repeat";
+import { type LiveRepeat } from "@courselit/utils";
 
 export interface LiveContent {
     // link: a join link (Zoom, Meet, Teams, anything); jitsi: a Jitsi room shown inside the lesson.

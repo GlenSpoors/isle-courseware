@@ -3,12 +3,15 @@ import UserModel from "@models/User";
 import CourseModel from "@models/Course";
 import CommunityModel from "@models/Community";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    formatMoney,
+    getEmailFrom,
+} from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { error } from "@/services/logger";
-
-const money = (cents: number, currency: string) => `${(currency || "aud").toUpperCase() === "AUD" ? "A$" : ""}${(cents / 100).toFixed(2)}${(currency || "aud").toUpperCase() === "AUD" ? "" : " " + (currency || "").toUpperCase()}`;
 
 /**
  * A subscription renewal payment failed (Stripe `invoice.payment_failed`): tell the buyer, with a link to update their card
@@ -41,7 +44,7 @@ export async function notifyPaymentFailed(domain: any, invoice: any, origin: str
         }
         const settings = domain.settings || {};
         const siteTitle = settings.title || domain.name;
-        const amount = money(invoice.amount_due ?? invoice.amount_remaining ?? 0, invoice.currency);
+        const amount = formatMoney((invoice.amount_due ?? invoice.amount_remaining ?? 0) / 100, invoice.currency || "aud");
         const next = invoice.next_payment_attempt
             ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() })
             : null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { roundMoney } from "@courselit/utils";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { SiteInfoContext } from "@components/contexts";
 import { parcelMessage, postageDifference, PAY_LINK, MAX_PARCELS } from "@/lib/parcels-core";
@@ -50,7 +51,7 @@ type Parcel = {
     emailedAt: string | null;
 };
 
-const money = (n: number) => `A$${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)}`;
+const money = (n: number) => `A$${(roundMoney(Number(n) || 0)).toFixed(2)}`;
 const isOpen = (o: Order) => o.status === "to-pack" || o.status === "packed";
 
 const PRINT_LABELS: Record<string, string> = {
@@ -578,7 +579,7 @@ function ParcelPanel({
     const [ids, setIds] = useState<string[]>(startIds.filter((id) => all.some((x) => x.orderId === id)));
     const [count, setCount] = useState(1);
     const chosen = all.filter((x) => ids.includes(x.orderId));
-    const paid = Math.round(chosen.reduce((s, x) => s + (Number(x.shippingPaid) || 0), 0) * 100) / 100;
+    const paid = roundMoney(chosen.reduce((s, x) => s + (Number(x.shippingPaid) || 0), 0));
     const [cost, setCost] = useState(String(paid.toFixed(2)));
     const diff = postageDifference(Number(cost), paid);
     const [choice, setChoice] = useState<"settle" | "none">("settle");

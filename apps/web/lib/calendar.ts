@@ -1,7 +1,7 @@
+import { sessionOccurrences } from "@courselit/utils";
 import CourseModel from "@models/Course";
 import LessonModel from "@models/Lesson";
 import mongoose from "mongoose";
-import { sessionOccurrences } from "@/lib/live-repeat";
 
 export interface CalendarEvent {
     uid: string;

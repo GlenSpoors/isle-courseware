@@ -1,11 +1,15 @@
 import RuleModel from "@models/Rule";
 import { Email, Rule, Sequence, User } from "@courselit/common-models";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import GQLContext from "@models/GQLContext";
 import mongoose from "mongoose";
 import SearchData from "./models/search-data";
 import DownloadLinkModel from "@models/DownloadLink";
-import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
 import { responses } from "@config/strings";
 import { addMailJob } from "@/services/queue";
 import type { EmailBlock } from "@courselit/email-editor";

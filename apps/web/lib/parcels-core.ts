@@ -1,3 +1,4 @@
+import { roundMoney } from "@courselit/utils";
 /**
  * Parcels: the parts that need no database, shared by the Orders page (the email it suggests) and the server.
  */
@@ -6,9 +7,7 @@ export const PAY_LINK = "[payment link]";
 export const MAX_PARCELS = 20;
 export const MAX_PARCEL_ORDERS = 20;
 
-// "+ 0" turns -0 into 0.
-const cents = (n: number) => Math.round(n * 100) / 100 + 0;
-const aud = (n: number) => `A$${cents(n).toFixed(2)}`;
+const aud = (n: number) => `A$${roundMoney(n).toFixed(2)}`;
 
 /** Two addresses are the same when name, street, town, postcode and country match, ignoring case, spaces and punctuation. */
 export function addressKey(a: Record<string, any> | null | undefined): string {
@@ -22,7 +21,7 @@ export function addressKey(a: Record<string, any> | null | undefined): string {
 
 /** What posting costs against what was paid: more than 0 = extra to ask for, less than 0 = can be refunded. */
 export function postageDifference(postage: number, paid: number) {
-    return cents((Number(postage) || 0) - (Number(paid) || 0));
+    return roundMoney((Number(postage) || 0) - (Number(paid) || 0));
 }
 
 /**
@@ -33,14 +32,14 @@ export function splitRefund(
     amount: number,
     payments: { invoiceId: string; postage: number; refundable: number }[],
 ): { invoiceId: string; amount: number }[] {
-    let left = cents(amount);
+    let left = roundMoney(amount);
     const out: { invoiceId: string; amount: number }[] = [];
     for (const p of [...payments].sort((a, b) => b.postage - a.postage)) {
         if (left <= 0) break;
-        const take = cents(Math.min(left, p.postage, p.refundable));
+        const take = roundMoney(Math.min(left, p.postage, p.refundable));
         if (take > 0) {
             out.push({ invoiceId: p.invoiceId, amount: take });
-            left = cents(left - take);
+            left = roundMoney(left - take);
         }
     }
     return left > 0.004 ? [] : out;

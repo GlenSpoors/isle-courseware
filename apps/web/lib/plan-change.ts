@@ -13,9 +13,8 @@ import ActivityModel from "@models/Activity";
 import UserModel from "@models/User";
 import { grantIncludedAccess, includedProductIds } from "@/lib/tier-access";
 import { getPaymentMethodFromSettings } from "@/payments-new";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
 import { addMailJob } from "@/services/queue";
-import { getEmailFrom } from "@courselit/utils";
+import { brandedEmail, escapeHtml, getEmailFrom } from "@courselit/utils";
 import { error } from "@/services/logger";
 
 export const planAmount = (plan: any): number => Number(plan?.subscriptionYearlyAmount || plan?.subscriptionMonthlyAmount || 0);

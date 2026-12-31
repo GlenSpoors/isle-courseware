@@ -1,14 +1,18 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { UIConstants as constants } from "@courselit/common-models";
-import { checkPermission, getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    checkPermission,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import User from "@models/User";
 import DomainModel, { Domain } from "@models/Domain";
 import { auth } from "@/auth";
 import { REPORT_STATUSES, REPORT_TYPES, ReportFileModel, ReportModel } from "@/models/Report";
 import { MAX_REPORT_BYTES, MAX_REPORT_FILES, proofKind } from "@/lib/report-files";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
 
 /**
  * Members' reports (Dashboard → Report a problem) and the owner's list (Dashboard → Reports).

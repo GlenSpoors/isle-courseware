@@ -7,17 +7,19 @@ import CourseModel from "@models/Course";
 import CommunityModel from "@models/Community";
 import PaymentPlanModel from "@models/PaymentPlan";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    escapeHtml,
+    formatMoney,
+    getEmailFrom,
+    roundMoney,
+} from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { error } from "@/services/logger";
 
-const money = (amount: number, currency: string) =>
-    `${currency.toUpperCase() === "AUD" ? "A$" : ""}${amount.toFixed(2)}${currency.toUpperCase() === "AUD" ? "" : ` ${currency.toUpperCase()}`}`;
-
 /** GST included in a GST-inclusive price: one eleventh, to the cent. */
 export const gstIncluded = (amount: number) =>
-    Math.round((amount / 11) * 100) / 100;
+    roundMoney(amount / 11);
 
 /** Formats an ABN as 51 824 753 556 (anything else is shown as typed). */
 export const formatAbn = (abn: string) => {
@@ -70,7 +72,7 @@ export async function issueTaxInvoice(
         let gst = 0;
         for (const invoice of found) {
             const share = gstRegistered ? gstIncluded(invoice.amount) : 0;
-            gst = Math.round((gst + share) * 100) / 100;
+            gst = roundMoney(gst + share);
             await (InvoiceModel as any).updateOne(
                 { _id: invoice._id },
                 { $set: { number, gstAmount: share } },
@@ -120,22 +122,22 @@ export async function issueTaxInvoice(
             // Extra postage paid later for a parcel: only a postage line.
             if (invoice.postageOnly) {
                 names.push(`Extra postage, ${item}`);
-                postage = Math.round((postage + invoice.amount) * 100) / 100;
-                total = Math.round((total + invoice.amount) * 100) / 100;
+                postage = roundMoney(postage + invoice.amount);
+                total = roundMoney(total + invoice.amount);
                 continue;
             }
             names.push(item);
             // A line for each size or colour bought, when they add up to what was charged (a discount code makes them differ).
-            const goods = Math.round((invoice.amount - (invoice.shippingAmount || 0)) * 100) / 100;
+            const goods = roundMoney(invoice.amount - (invoice.shippingAmount || 0));
             const lines: any[] = invoice.items ?? [];
             const listed = lines.length > 0 && Math.abs(lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0) - goods) < 0.005;
             itemRows += listed
                 ? lines
-                      .map((l) => row(`${escapeHtml(item)}${l.chosen?.length ? ` <span style="color:#6c645a">(${escapeHtml(l.chosen.map((c: any) => c.value).join(", "))})</span>` : ""}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}`, money(l.unitPrice * l.quantity, cur)))
+                      .map((l) => row(`${escapeHtml(item)}${l.chosen?.length ? ` <span style="color:#6c645a">(${escapeHtml(l.chosen.map((c: any) => c.value).join(", "))})</span>` : ""}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}`, formatMoney(l.unitPrice * l.quantity, cur)))
                       .join("")
-                : row(`${escapeHtml(item)}${plan?.name ? ` <span style="color:#6c645a">(${escapeHtml(plan.name)})</span>` : ""}`, money(goods, cur));
-            postage = Math.round((postage + (invoice.shippingAmount || 0)) * 100) / 100;
-            total = Math.round((total + invoice.amount) * 100) / 100;
+                : row(`${escapeHtml(item)}${plan?.name ? ` <span style="color:#6c645a">(${escapeHtml(plan.name)})</span>` : ""}`, formatMoney(goods, cur));
+            postage = roundMoney(postage + (invoice.shippingAmount || 0));
+            total = roundMoney(total + invoice.amount);
         }
         if (!user?.email) return;
         const subject = names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0];
@@ -157,9 +159,9 @@ export async function issueTaxInvoice(
 <p style="margin:0 0 14px">Billed to: ${escapeHtml(user.name || user.email)}${user.name ? ` (${escapeHtml(user.email)})` : ""}</p>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;border-bottom:1px solid #ddd">
 ${itemRows}
-${postage ? row("Postage", money(postage, cur)) : ""}
-${gstRegistered ? row("Total price includes GST of", money(gst, cur)) : ""}
-${row("Total paid", money(total, cur), true)}
+${postage ? row("Postage", formatMoney(postage, cur)) : ""}
+${gstRegistered ? row("Total price includes GST of", formatMoney(gst, cur)) : ""}
+${row("Total paid", formatMoney(total, cur), true)}
 </table>
 <p style="margin:14px 0 0;font-size:13px;color:#6c645a">Paid by card. ${gstRegistered ? "Keep this email as your tax invoice." : "Keep this email as your receipt."} If something is not as described or does not work, reply to this email and we will put it right.</p>`;
 

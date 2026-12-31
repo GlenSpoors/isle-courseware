@@ -1,16 +1,13 @@
 import GQLContext from "@/models/GQLContext";
 import UserModel from "@/models/User";
 import { addMailJob } from "@/services/queue";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { error } from "@/services/logger";
-import { brandedEmail, emailButton } from "@/lib/email-brand";
-
-const escapeHtml = (value: string) =>
-    String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
 
 const excerpt = (value: string, max = 400) => {
     const text = (value ?? "").trim();

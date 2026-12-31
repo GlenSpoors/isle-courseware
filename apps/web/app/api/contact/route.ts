@@ -1,6 +1,6 @@
+import { escapeHtml } from "@courselit/utils";
 import { NextRequest } from "next/server";
 import DomainModel from "@models/Domain";
-import { escapeHtml } from "@/lib/email-brand";
 import { error } from "@/services/logger";
 import { sendContactMail } from "@/lib/contact-mail";
 import { hold, screen } from "@/lib/spam-guard";

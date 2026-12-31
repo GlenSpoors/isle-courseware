@@ -10,9 +10,14 @@ import { checkIfAuthenticated } from "@/lib/graphql";
 import { canManageCourseInContext } from "../courses/permissions";
 import { ensureRecords } from "../classes/logic";
 import { isMedia } from "@/lib/product-kinds";
-import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
 import { addMailJob } from "@/services/queue";
-import { getEmailFrom, checkPermission } from "@courselit/utils";
+import {
+    brandedEmail,
+    checkPermission,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { UIConstants } from "@courselit/common-models";
 
 const permissions = UIConstants.permissions;

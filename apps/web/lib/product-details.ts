@@ -1,3 +1,4 @@
+import { roundMoney } from "@courselit/utils";
 import { deleteCarouselMedia, prepareCarouselContent } from "@/lib/carousel";
 import type { CarouselItem } from "@/lib/carousel";
 import { businessTimeZone } from "@courselit/common-logic";
@@ -121,7 +122,7 @@ export function redactPrinting<T extends { physical?: any } | null | undefined>(
 
 const money = (value: unknown, allowNull = false): number | null => {
     if (value === null || value === undefined || value === "") return allowNull ? null : 0;
-    const n = Math.round(Number(value) * 100) / 100;
+    const n = roundMoney(Number(value));
     return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : allowNull ? null : 0;
 };
 

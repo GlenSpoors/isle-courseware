@@ -1,3 +1,4 @@
+import { roundMoney } from "@courselit/utils";
 import mongoose from "mongoose";
 import { Constants } from "@courselit/common-models";
 import CourseModel from "@models/Course";
@@ -13,7 +14,6 @@ import {
 import { onSale } from "@/lib/proof";
 
 export const MAX_CART_LINES = 20;
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 export interface PricedLine {
     // Position in the cart that was sent.
@@ -63,7 +63,7 @@ export function cartPostage(
 ): { au: number | null; world: number | null } {
     if (!items.length) return { au: null, world: null };
     const combine = (values: number[]) =>
-        cents(
+        roundMoney(
             mode === "sum"
                 ? values.reduce((a, b) => a + b, 0)
                 : Math.max(...values),
@@ -219,7 +219,7 @@ export async function priceCart(
                 chosen: line.chosen,
                 quantity: line.quantity,
                 unitPrice: line.unitPrice,
-                total: cents(line.unitPrice * line.quantity),
+                total: roundMoney(line.unitPrice * line.quantity),
                 problem,
             };
         });
@@ -261,7 +261,7 @@ export async function priceCart(
     return {
         lines,
         products,
-        subtotal: cents(products.reduce((sum, p) => sum + p.amount, 0)),
+        subtotal: roundMoney(products.reduce((sum, p) => sum + p.amount, 0)),
         postageAu: postage.au,
         postageWorld: postage.world,
         ok: lines.length > 0 && lines.every((l) => !l.problem),

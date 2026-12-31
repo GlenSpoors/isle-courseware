@@ -1,3 +1,4 @@
+import { roundMoney } from "@courselit/utils";
 import { Constants } from "@courselit/common-models";
 import InvoiceModel from "@models/Invoice";
 import MembershipModel from "@models/Membership";
@@ -9,7 +10,6 @@ import { processPartRefund, processRefund } from "@/lib/refund";
 import { cartPostage } from "@/lib/cart";
 import CourseModel from "@models/Course";
 
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * A paid cart checkout: marks each of its invoices paid (shares of any discount, postage on the first posted item),
@@ -25,8 +25,8 @@ export async function completeCartPayment(domain: any, session: any) {
     const total = Math.round(Number(session.amount_total || 0)) / 100;
     const shipping =
         Math.round(Number(session.total_details?.amount_shipping || 0)) / 100;
-    const goods = cents(total - shipping);
-    const listed = cents(
+    const goods = roundMoney(total - shipping);
+    const listed = roundMoney(
         invoices.reduce((sum, i) => sum + (i.listAmount ?? i.amount), 0),
     );
     const courses = new Map<string, any>();
@@ -57,16 +57,16 @@ export async function completeCartPayment(domain: any, session: any) {
         const list = invoice.listAmount ?? invoice.amount;
         const share =
             n === invoices.length - 1
-                ? cents(goods - given)
-                : cents(listed ? (list * goods) / listed : 0);
-        given = cents(given + share);
+                ? roundMoney(goods - given)
+                : roundMoney(listed ? (list * goods) / listed : 0);
+        given = roundMoney(given + share);
         const carries = posted && posted.invoiceId === invoice.invoiceId;
         await (InvoiceModel as any).updateOne(
             { _id: invoice._id, status: Constants.InvoiceStatus.PENDING },
             {
                 $set: {
                     status: Constants.InvoiceStatus.PAID,
-                    amount: carries ? cents(share + shipping) : share,
+                    amount: carries ? roundMoney(share + shipping) : share,
                     ...(carries ? { shippingAmount: shipping } : {}),
                     paymentProcessorTransactionId: session.id,
                     ...(session.payment_intent
@@ -155,13 +155,13 @@ export async function recordCartRefund(
             domain: domain._id,
             invoiceId: { $in: invoiceIds },
         });
-    let unrecorded = cents(
+    let unrecorded = roundMoney(
         charge.amount_refunded / 100 -
             (await load()).reduce((s, i) => s + refundedSoFar(i), 0),
     );
     for (let guard = 0; unrecorded > 0.004 && guard < invoiceIds.length; guard++) {
         const open = (await load())
-            .map((i) => ({ i, left: cents(i.amount - refundedSoFar(i)) }))
+            .map((i) => ({ i, left: roundMoney(i.amount - refundedSoFar(i)) }))
             .filter((x) => x.left > 0)
             .sort((a, b) => b.left - a.left);
         const target =
@@ -174,6 +174,6 @@ export async function recordCartRefund(
             amount,
             `charge:${charge.id}:${charge.amount_refunded}:${target.i.invoiceId}`,
         );
-        unrecorded = cents(unrecorded - amount);
+        unrecorded = roundMoney(unrecorded - amount);
     }
 }

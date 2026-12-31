@@ -9,8 +9,12 @@ import { getPaymentMethodFromSettings } from "@/payments-new";
 import { refundPartThroughStripe } from "@/lib/stripe-refund";
 import { issueTaxInvoice } from "@/lib/tax-invoice";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    escapeHtml,
+    getEmailFrom,
+    roundMoney,
+} from "@courselit/utils";
 import { error } from "@/services/logger";
 import { timingSafeEqualStrings } from "@/lib/inbound-email/provider-utils";
 import {
@@ -22,7 +26,6 @@ import {
     splitRefund,
 } from "@/lib/parcels-core";
 
-const cents = (n: number) => Math.round(n * 100) / 100;
 const OPEN = ["to-pack", "packed"];
 
 /** The address the buyer pays extra postage at (it makes a fresh Stripe checkout each time it is opened). */
@@ -52,7 +55,7 @@ export async function planParcel(domainId: mongoose.Types.ObjectId, origin: stri
     if (!ids.length || ids.length > MAX_PARCEL_ORDERS) throw new Error(`Choose 1 to ${MAX_PARCEL_ORDERS} orders`);
     const parcels = Math.floor(Number(input.parcels));
     if (!(parcels >= 1 && parcels <= MAX_PARCELS)) throw new Error(`Give 1 to ${MAX_PARCELS} parcels`);
-    const postage = cents(Number(input.postage));
+    const postage = roundMoney(Number(input.postage));
     if (!(postage >= 0 && postage <= 10000)) throw new Error("Give the postage it costs, in dollars");
     if (!["none", "refund", "ask"].includes(input.action)) throw new Error("Unknown choice");
 
@@ -67,7 +70,7 @@ export async function planParcel(domainId: mongoose.Types.ObjectId, origin: stri
     const before: any[] = await (ParcelModel as any).find({ domain: domainId, parcelId: { $in: orders.map((o) => o.parcelId).filter(Boolean) } });
     if (before.some((p) => !untouched(p))) throw new Error("Money has already been paid or refunded on one of these parcels: it can't be planned again");
 
-    const paid = cents(orders.reduce((s, o) => s + (Number(o.shippingPaid) || 0), 0));
+    const paid = roundMoney(orders.reduce((s, o) => s + (Number(o.shippingPaid) || 0), 0));
     const diff = postageDifference(postage, paid);
     if (input.action === "refund" && !(diff < 0)) throw new Error("There is nothing to refund: the postage is not less than was paid");
     if (input.action === "ask" && !(diff > 0)) throw new Error("There is nothing to ask for: the postage is not more than was paid");
@@ -87,7 +90,7 @@ export async function planParcel(domainId: mongoose.Types.ObjectId, origin: stri
                 .map((o) => {
                     const inv: any = byId.get(o.invoiceId);
                     if (!inv || inv.refundedAt || inv.paymentProcessor !== "stripe") return null;
-                    return { invoiceId: o.invoiceId, postage: Number(o.shippingPaid) || 0, refundable: cents(inv.amount - (inv.refundedTotal || 0)) };
+                    return { invoiceId: o.invoiceId, postage: Number(o.shippingPaid) || 0, refundable: roundMoney(inv.amount - (inv.refundedTotal || 0)) };
                 })
                 .filter(Boolean) as any[],
         );
@@ -111,7 +114,7 @@ export async function planParcel(domainId: mongoose.Types.ObjectId, origin: stri
         ...(input.action === "ask"
             ? { extra: { amount: diff, status: "asked", token: crypto.randomBytes(24).toString("hex"), askedAt: new Date() } }
             : {}),
-        ...(refunds.length ? { refunds, refunded: cents(refunds.reduce((s, r) => s + r.amount, 0)) } : {}),
+        ...(refunds.length ? { refunds, refunded: roundMoney(refunds.reduce((s, r) => s + r.amount, 0)) } : {}),
     });
     await (OrderModel as any).updateMany({ domain: domainId, orderId: { $in: ids } }, { $set: { parcelId: parcel.parcelId } });
     // Orders left behind by a replaced plan go back to being on their own.

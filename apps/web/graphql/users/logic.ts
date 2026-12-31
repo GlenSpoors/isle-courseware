@@ -7,7 +7,14 @@ import constants from "@/config/constants";
 import GQLContext from "@/models/GQLContext";
 import { initMandatoryPages } from "../pages/logic";
 import { Domain } from "@models/Domain";
-import { checkPermission, getEmailFrom, getPlanPrice } from "@courselit/utils";
+import {
+    brandedEmail,
+    checkPermission,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+    getPlanPrice,
+} from "@courselit/utils";
 import UserSegmentModel from "@models/UserSegment";
 import {
     InternalCourse,
@@ -30,7 +37,6 @@ import {
 import { recordActivity } from "@/lib/record-activity";
 import { triggerSequences } from "@/lib/trigger-sequences";
 import { getCourseOrThrow } from "../courses/logic";
-import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
 import MembershipModel from "@models/Membership";
 import CommunityModel from "@models/Community";
 import CourseModel from "@models/Course";

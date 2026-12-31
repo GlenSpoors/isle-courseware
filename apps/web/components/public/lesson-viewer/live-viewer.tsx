@@ -1,9 +1,9 @@
 "use client";
 
+import { currentOccurrence, describeRepeat } from "@courselit/utils";
 import React, { useEffect, useState } from "react";
 import { CalendarPlus, ExternalLink, PlayCircle, Video } from "lucide-react";
 import type { LiveContent } from "@/lib/live";
-import { currentOccurrence, describeRepeat } from "@/lib/live-repeat";
 
 const linkClass =
     "inline-flex items-center gap-2 rounded-md border border-black bg-white px-3 py-1.5 text-sm text-black hover:bg-neutral-200";

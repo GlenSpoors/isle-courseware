@@ -1,3 +1,4 @@
+import { checkPermission } from "@courselit/utils";
 import { responses } from "../config/strings";
 import constants from "../config/constants";
 import mongoose from "mongoose";
@@ -5,6 +6,18 @@ import type GQLContext from "../models/GQLContext";
 
 export const checkIfAuthenticated = (ctx: GQLContext) => {
     if (!ctx.user) throw new Error(responses.request_not_authenticated);
+};
+
+/** Stops anyone who may not manage the site's settings: money, orders, printing, memberships and the records. */
+export const assertManager = (ctx: GQLContext) => {
+    checkIfAuthenticated(ctx);
+    if (
+        !checkPermission(ctx.user.permissions, [
+            constants.permissions.manageSettings,
+        ])
+    ) {
+        throw new Error("You are not allowed to do this");
+    }
 };
 
 const ObjectId = mongoose.Types.ObjectId;

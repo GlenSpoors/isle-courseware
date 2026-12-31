@@ -17,21 +17,11 @@ import CopyModel from "@/models/Copy";
 import { hasFinisher } from "@/lib/copies/finisher";
 import { DEFAULT_TICK_WORDING, getProtection } from "@/lib/protection";
 import { currentVersion } from "@/lib/terms";
-import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission } from "@courselit/utils";
-import constants from "@/config/constants";
+import { assertManager } from "@/lib/graphql";
 
-const { permissions } = constants;
 const PAGE = 50;
 // A whole export (the page saves it as a spreadsheet file).
 const MOST = 20000;
-
-const assertManager = (ctx: GQLContext) => {
-    checkIfAuthenticated(ctx);
-    if (!checkPermission(ctx.user.permissions, [permissions.manageSettings])) {
-        throw new Error("You are not allowed to do this");
-    }
-};
 
 async function getProtectionPage(ctx: GQLContext) {
     assertManager(ctx);

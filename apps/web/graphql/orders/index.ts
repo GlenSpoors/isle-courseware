@@ -7,22 +7,16 @@ import CourseModel from "@models/Course";
 import UserModel from "@models/User";
 import InvoiceModel from "@models/Invoice";
 import DomainModel from "@models/Domain";
-import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission, getEmailFrom } from "@courselit/utils";
-import constants from "@/config/constants";
+import { assertManager } from "@/lib/graphql";
+import {
+    brandedEmail,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
 import ParcelModel from "@models/Parcel";
 import { addressKey } from "@/lib/parcels-core";
 import { cancelParcel, planParcel, waiveExtra } from "@/lib/parcels";
-
-const { permissions } = constants;
-const assertManager = (ctx: GQLContext) => {
-    checkIfAuthenticated(ctx);
-    if (!checkPermission(ctx.user.permissions, [permissions.manageSettings])) {
-        throw new Error("You are not allowed to do this");
-    }
-};
 
 async function getOrders(ctx: GQLContext) {
     assertManager(ctx);

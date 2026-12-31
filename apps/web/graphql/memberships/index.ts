@@ -5,8 +5,8 @@ import DomainModel from "@models/Domain";
 import CommunityModel from "@models/Community";
 import MembershipModel from "@models/Membership";
 import PaymentPlanModel from "@models/PaymentPlan";
-import { checkIfAuthenticated } from "@/lib/graphql";
-import { checkPermission } from "@courselit/utils";
+import { assertManager, checkIfAuthenticated } from "@/lib/graphql";
+import { checkPermission, roundMoney } from "@courselit/utils";
 import constants from "@/config/constants";
 import { getPaymentMethodFromSettings } from "@/payments-new";
 import { grantIncludedAccess } from "@/lib/tier-access";
@@ -17,13 +17,6 @@ import { createPlan, changeDefaultPlan } from "../paymentplans/logic";
 import { siteBrands } from "@/lib/brands";
 
 const { permissions } = constants;
-const assertManager = (ctx: GQLContext) => {
-    checkIfAuthenticated(ctx);
-    if (!checkPermission(ctx.user.permissions, [permissions.manageSettings])) {
-        throw new Error("You are not allowed to do this");
-    }
-};
-
 const cleanList = (list: any, max = 40) => Array.from(new Set((Array.isArray(list) ? list : []).map((b) => String(b).trim()).filter(Boolean))).slice(0, max);
 const KINDS = ["course", "album", "book", "game", "art", "software", "download"];
 const ruleOf = (r: any) => ({ all: !!r?.all, brands: cleanList(r?.brands), kinds: cleanList(r?.kinds).filter((k) => KINDS.includes(k)) });
@@ -111,7 +104,7 @@ async function addMembershipPlan(ctx: GQLContext, a: { communityId: string; name
         return { planId: plan.planId };
     }
     if (!["monthly", "yearly"].includes(a.period)) throw new Error("Choose monthly or yearly billing");
-    const price = Math.round(Number(a.price) * 100) / 100;
+    const price = roundMoney(Number(a.price));
     if (!(price > 0)) throw new Error("Give a price above zero");
     const clash = await (PaymentPlanModel as any).findOne({ domain, entityType: "community", entityId: a.communityId, archived: false, name });
     if (clash) throw new Error("This membership already has a plan with that name");
@@ -164,7 +157,7 @@ async function createMembership(ctx: GQLContext, a: { name: string; planName?: s
     const name = String(a.name || "").trim();
     if (!name) throw new Error("Give the membership a name");
     if (name.length > 80) throw new Error("The name is too long (80 characters at most)");
-    const money = (n: any) => Math.round(Number(n) * 100) / 100;
+    const money = (n: any) => roundMoney(Number(n));
     if (a.period === "free") {
         // A free membership: its community (posts, members) and My Calendar; no products. People join at once.
         const community: any = await createCommunity({ name, ctx });

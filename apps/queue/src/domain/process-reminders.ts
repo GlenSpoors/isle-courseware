@@ -1,14 +1,18 @@
 import mongoose from "mongoose";
 import { Constants } from "@courselit/common-models";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+    sessionOccurrences,
+} from "@courselit/utils";
 import CourseModel from "./model/course";
 import LessonModel from "./model/lesson";
 import UserModel from "./model/user";
 import { getDomain, getMemberships } from "./queries";
 import { addMailJob } from "./handler";
 import { getSiteUrl } from "../utils/get-site-url";
-import { brandedEmail, emailButton } from "./email-brand";
-import { sessionOccurrences } from "./live-repeat";
 import { captureError, getDomainId } from "../observability/posthog";
 import { logInfo } from "@/observability/logs";
 
@@ -36,13 +40,6 @@ ReminderSentSchema.index(
 const ReminderSentModel =
     (mongoose.models.ReminderSent as mongoose.Model<any>) ||
     mongoose.model("ReminderSent", ReminderSentSchema);
-
-const escapeHtml = (value: string) =>
-    String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
 
 /** "about 5 hours", "about 40 minutes", "less than a minute". */
 export function describeLead(ms: number): string {

@@ -3,6 +3,7 @@
  * options (a variant: M + Black), and what a buyer's choices cost. Pure functions, used by the server, the checkout page and
  * the editor.
  */
+import { roundMoney } from "@courselit/utils";
 import type { PhysicalDetails, ProductOption } from "@/lib/product-details";
 
 export interface Variant {
@@ -16,7 +17,6 @@ export const MAX_VARIANTS = 100;
 export const MAX_LINES = 5;
 export const MAX_QUANTITY = 10;
 
-const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** "XL (+3.50)" -> { name: "XL", extra: 3.5 }. A choice without a bracket costs nothing extra. */
 export function parseChoice(text: string): { name: string; extra: number } {
@@ -49,7 +49,7 @@ export function variantFor(physical: Pick<PhysicalDetails, "options" | "variants
 
 /** What the choices add to the item's price (for one copy). */
 export function extraFor(options: ProductOption[] | undefined, answers: string[]): number {
-    return cents(
+    return roundMoney(
         (options ?? []).reduce((sum, o, i) => {
             const a = String(answers[i] ?? "").trim();
             if (!a) return sum;
@@ -116,7 +116,7 @@ export function orderLines(
             if (value) chosen.push({ label: option.label, value });
             return value;
         });
-        return { answers, chosen, quantity, unitPrice: cents(basePrice + extraFor(options, answers)) };
+        return { answers, chosen, quantity, unitPrice: roundMoney(basePrice + extraFor(options, answers)) };
     });
 
     // Stock: add up lines that want the same thing.
@@ -140,7 +140,7 @@ export function orderLines(
     return lines;
 }
 
-export const linesTotal = (lines: Pick<OrderLine, "unitPrice" | "quantity">[]) => cents(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
+export const linesTotal = (lines: Pick<OrderLine, "unitPrice" | "quantity">[]) => roundMoney(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
 
 /** "M, Black · Dedication: To Sam" for one line (answers to "pick one" questions are shown without their question). */
 export const describeLine = (line: Pick<OrderLine, "chosen">) => line.chosen.map((c) => `${c.label}: ${c.value}`).join("; ");

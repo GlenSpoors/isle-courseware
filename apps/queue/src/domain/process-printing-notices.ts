@@ -1,8 +1,12 @@
 import mongoose from "mongoose";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { addMailJob } from "./handler";
-import { brandedEmail, emailButton } from "./email-brand";
 import { getSiteUrl } from "../utils/get-site-url";
 import { captureError, getDomainId } from "../observability/posthog";
 
@@ -15,13 +19,6 @@ import { captureError, getDomainId } from "../observability/posthog";
  */
 const EVERY_MS = Number(process.env.PRINTING_NOTICES_EVERY_MS) || 6 * 60 * 60 * 1000;
 const YEAR_DAYS = 365;
-
-const escapeHtml = (value: string) =>
-    String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
 
 /** yyyy-mm-dd of `now` minus a number of days (the proof dates are in the business's own time zone; a day either way does not matter here). */
 export function dateDaysAgo(now: Date, days: number): string {

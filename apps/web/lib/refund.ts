@@ -6,8 +6,12 @@ import UserModel from "@models/User";
 import CourseModel from "@models/Course";
 import CommunityModel from "@models/Community";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, escapeHtml } from "@/lib/email-brand";
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    escapeHtml,
+    getEmailFrom,
+    roundMoney,
+} from "@courselit/utils";
 import { businessTimeZone } from "@courselit/common-logic";
 import { error } from "@/services/logger";
 import OrderModel from "@models/Order";
@@ -98,8 +102,8 @@ export async function processRefund(
         const number = `CN-${String(domain.creditNoteCounter).padStart(6, "0")}`;
         const settings = domain.settings || {};
         // After part refunds only the rest is refunded now (and its share of the GST).
-        const remaining = Math.round((invoice.amount - (invoice.refundedTotal || 0)) * 100) / 100;
-        const gst = settings.businessGst && invoice.gstAmount ? Math.round(invoice.gstAmount * (remaining / invoice.amount) * 100) / 100 : 0;
+        const remaining = roundMoney(invoice.amount - (invoice.refundedTotal || 0));
+        const gst = settings.businessGst && invoice.gstAmount ? roundMoney(invoice.gstAmount * (remaining / invoice.amount)) : 0;
         await (InvoiceModel as any).updateOne(
             { _id: invoice._id },
             {
@@ -179,7 +183,7 @@ export async function processPartRefund(
     reason?: string,
 ): Promise<boolean> {
     try {
-        const amount = Math.round(Number(amountIn) * 100) / 100;
+        const amount = roundMoney(Number(amountIn));
         const invoice: any = await (InvoiceModel as any).findOne({ domain: domainId, invoiceId });
         if (!invoice || invoice.status !== "paid" || invoice.refundedAt || !(amount > 0)) return false;
         const domain: any = await (DomainModel as any).findOneAndUpdate({ _id: domainId }, { $inc: { creditNoteCounter: 1 } }, { returnDocument: "after" });
@@ -232,7 +236,7 @@ export async function processPartRefund(
         const date = new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
         const row = (l: string, v: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${l}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${v}</td></tr>`;
-        const left = Math.round((invoice.amount - fresh.refundedTotal) * 100) / 100;
+        const left = roundMoney(invoice.amount - fresh.refundedTotal);
         const bodyHtml = `<h2 style="margin:0 0 4px">${settings.businessGst ? "Adjustment note (credit note)" : "Part refund"} ${number}</h2>
 <p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Part refund of ${settings.businessGst ? "tax invoice" : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
 <p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>ABN ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>

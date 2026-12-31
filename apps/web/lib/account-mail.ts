@@ -1,6 +1,10 @@
-import { getEmailFrom } from "@courselit/utils";
+import {
+    brandedEmail,
+    emailButton,
+    escapeHtml,
+    getEmailFrom,
+} from "@courselit/utils";
 import { addMailJob } from "@/services/queue";
-import { brandedEmail, emailButton, escapeHtml } from "@/lib/email-brand";
 import { error } from "@/services/logger";
 
 const titleOf = (domain: any) => domain?.settings?.title || domain?.name || "";
