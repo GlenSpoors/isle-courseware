@@ -25,17 +25,17 @@ export async function canReadPost(post: { audience?: string; audienceGroups?: st
     if (audience === "group") {
         const groups = Array.from(post.audienceGroups || []);
         if (!groups.length) return false;
-        return !!(await (MembershipModel as any).exists({
+        return !!(await MembershipModel.exists({
             domain: ctx.subdomain._id, userId: user.userId, entityType: "community", entityId: { $in: groups }, status: "active",
         }));
     }
     // members: an active membership of something paid (not just the free plan, not something that came with another plan).
-    const mine: any[] = await (MembershipModel as any).find(
+    const mine = await MembershipModel.find(
         { domain: ctx.subdomain._id, userId: user.userId, entityType: "community", status: "active", isIncludedInPlan: { $ne: true } },
         { paymentPlanId: 1 },
     );
     if (!mine.length) return false;
-    const paid = await (PaymentPlanModel as any).countDocuments({
+    const paid = await PaymentPlanModel.countDocuments({
         domain: ctx.subdomain._id,
         planId: { $in: mine.map((m) => m.paymentPlanId) },
         type: { $ne: "free" },

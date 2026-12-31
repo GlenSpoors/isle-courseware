@@ -59,11 +59,9 @@ export async function GET(
         );
     }
 
-    const lessonScormData = purchase.scormData?.lessons?.[lessonId] || {};
-
-    const result = lessonScormData.cmi
-        ? lessonScormData
-        : { cmi: lessonScormData };
+    const result = purchase.scormData?.lessons?.[lessonId]?.cmi
+        ? purchase.scormData.lessons[lessonId]
+        : { cmi: purchase.scormData?.lessons?.[lessonId] || {} };
 
     return Response.json(result);
 }
@@ -156,7 +154,7 @@ export async function POST(
             purchase.scormData.lessons = {};
         }
         if (!purchase.scormData.lessons[lessonId]) {
-            purchase.scormData.lessons[lessonId] = {};
+            purchase.scormData.lessons[lessonId] = { cmi: {} };
         }
 
         // Apply all updates

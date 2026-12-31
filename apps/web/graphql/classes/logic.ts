@@ -23,7 +23,7 @@ const STATUSES: AttendanceStatus[] = ["present", "absent", "late", "excused"];
 
 async function loadCourseAsStaff(courseId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -137,7 +137,7 @@ async function ensureEnrolments(
 /** The students of a course, its meetings, and every attendance mark, for staff. */
 export const getClassRoster = async (courseId: string, ctx: GQLContext) => {
     const course = await loadCourseAsStaff(courseId, ctx);
-    const students: any[] = await UserModel.find({
+    const students = await UserModel.find({
         domain: ctx.subdomain._id,
         "purchases.courseId": course.courseId,
     }).select("userId name email avatar active purchases");
@@ -211,7 +211,7 @@ export const saveStudentRecord = async ({
     ctx: GQLContext;
 }) => {
     const course = await loadCourseAsStaff(courseId, ctx);
-    const student: any = await UserModel.findOne({
+    const student = await UserModel.findOne({
         domain: ctx.subdomain._id,
         userId,
         "purchases.courseId": course.courseId,
@@ -306,7 +306,7 @@ export const markAttendance = async (
     const entries = JSON.parse(entriesJson);
     if (!Array.isArray(entries)) throw new Error(responses.invalid_input);
 
-    const enrolled: any[] = await UserModel.find({
+    const enrolled = await UserModel.find({
         domain: ctx.subdomain._id,
         "purchases.courseId": course.courseId,
     }).select("userId");
@@ -361,7 +361,7 @@ export const saveEnrolment = async ({
     ctx: GQLContext;
 }) => {
     const course = await loadCourseAsStaff(courseId, ctx);
-    const student: any = await UserModel.findOne({
+    const student = await UserModel.findOne({
         domain: ctx.subdomain._id,
         userId,
         "purchases.courseId": course.courseId,
@@ -421,7 +421,7 @@ export const setStudentPhoto = async (
     ctx: GQLContext,
 ) => {
     const course = await loadCourseAsStaff(courseId, ctx);
-    const student: any = await UserModel.findOne({
+    const student = await UserModel.findOne({
         domain: ctx.subdomain._id,
         userId,
         "purchases.courseId": course.courseId,
@@ -465,7 +465,7 @@ const cleanPages = (pages: any[]): PolicyPage[] =>
  * switched on; managers also get the hidden ones and the templates to start from.
  */
 export const getCoursePolicies = async (courseId: string, ctx: GQLContext) => {
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -501,7 +501,7 @@ export const saveCoursePolicies = async (
     ctx: GQLContext,
 ) => {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -555,10 +555,10 @@ function attendedPercent(statuses: (string | undefined)[]) {
  */
 export const getMyAttendance = async (ctx: GQLContext) => {
     checkIfAuthenticated(ctx);
-    const me: any = await UserModel.findOne({ domain: ctx.subdomain._id, userId: ctx.user.userId }).select("purchases");
+    const me = await UserModel.findOne({ domain: ctx.subdomain._id, userId: ctx.user.userId }).select("purchases");
     const courseIds: string[] = (me?.purchases ?? []).map((p: any) => p.courseId).filter(Boolean);
     if (!courseIds.length) return [];
-    const courses: any[] = await CourseModel.find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: courseIds },
         hideAttendance: { $ne: true },

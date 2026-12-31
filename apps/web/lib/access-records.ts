@@ -2,10 +2,11 @@
  * Records who signs in and who is given paid content, when the owner has switched it on (Records page). Recording never
  * stands in the way: a failure is logged and the person carries on.
  */
+import type GQLContext from "@/models/GQLContext";
 import mongoose from "mongoose";
 import AccessRecordModel, { AccessKind } from "@/models/AccessRecord";
 import CourseModel from "@/models/Course";
-import LessonModel from "@/models/Lesson";
+import LessonModel, { type Lesson } from "@/models/Lesson";
 import UserModel from "@/models/User";
 import { getProtection } from "@/lib/protection";
 import { visitorAddress } from "@/lib/throttle";
@@ -36,14 +37,14 @@ async function names(
     courseId?: string,
     lessonId?: string,
 ) {
-    const course: any = courseId
-        ? await (CourseModel as any)
+    const course = courseId
+        ? await CourseModel
               .findOne({ domain, courseId })
               .select("title")
               .lean()
         : null;
-    const lesson: any = lessonId
-        ? await (LessonModel as any)
+    const lesson: Pick<Lesson, "title"> | null = lessonId
+        ? await LessonModel
               .findOne({ domain, lessonId })
               .select("title")
               .lean()
@@ -71,7 +72,7 @@ export async function recordAccess(opened: Opened) {
         if (recent) return;
         let email = opened.email;
         if (!email) {
-            const user: any = await (UserModel as any)
+            const user = await UserModel
                 .findOne({ domain: opened.domain, userId: opened.userId })
                 .select("email")
                 .lean();
@@ -91,7 +92,7 @@ export async function recordAccess(opened: Opened) {
 }
 
 /** A signed-in person was given an item that needs enrolment: its words and short-lived file links. */
-export async function noteLessonOpened(ctx: any, lesson: any) {
+export async function noteLessonOpened(ctx: GQLContext, lesson: Lesson | null) {
     if (!ctx?.user || !lesson?.requiresEnrollment) return;
     await recordAccess({
         domain: ctx.subdomain._id,
@@ -102,7 +103,7 @@ export async function noteLessonOpened(ctx: any, lesson: any) {
         lessonId: lesson.lessonId,
         file:
             lesson.media?.originalFileName ||
-            lesson.content?.fileName ||
+            (lesson.content as { fileName?: string } | undefined)?.fileName ||
             "",
         ip: ctx.ip,
         userAgent: ctx.userAgent,
@@ -110,9 +111,9 @@ export async function noteLessonOpened(ctx: any, lesson: any) {
 }
 
 /** `session` as the sign-in library saves it; `userId` there is the account's database id. */
-export async function noteSignIn(session: any, headers?: Headers | null) {
+export async function noteSignIn(session: { userId?: string; ipAddress?: string | null; userAgent?: string | null } | null, headers?: Headers | null) {
     try {
-        const user: any = await (UserModel as any)
+        const user = await UserModel
             .findById(session?.userId)
             .select("domain userId email")
             .lean();
@@ -123,8 +124,8 @@ export async function noteSignIn(session: any, headers?: Headers | null) {
             userId: user.userId,
             email: user.email,
             kind: "sign-in",
-            ip: seen.ip !== "unknown" ? seen.ip : session.ipAddress || "unknown",
-            userAgent: seen.userAgent || session.userAgent || "",
+            ip: seen.ip !== "unknown" ? seen.ip : session?.ipAddress || "unknown",
+            userAgent: seen.userAgent || session?.userAgent || "",
         });
     } catch (e: any) {
         error(`Could not record a sign-in: ${e.message}`, {});

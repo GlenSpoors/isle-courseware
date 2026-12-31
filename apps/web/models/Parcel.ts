@@ -1,12 +1,38 @@
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 import { generateUniqueId } from "@courselit/utils";
+
+export interface InternalParcel {
+    domain: mongoose.Types.ObjectId;
+    parcelId: string;
+    userId: string;
+    orderIds: string[];
+    parcels: number;
+    postage: number;
+    paid: number;
+    action: "none" | "refund" | "ask";
+    extra?: {
+        amount?: number;
+        status?: "asked" | "paid" | "cancelled";
+        token?: string;
+        askedAt?: Date;
+        paidAt?: Date;
+        invoiceId?: string;
+    };
+    refunds?: { invoiceId: string; amount: number }[];
+    refunded: number;
+    subject?: string;
+    message?: string;
+    emailedAt?: Date;
+    createdAt: Date;
+    updatedAt: Date;
+}
 
 /**
  * How one buyer's orders to one address are posted: several orders combined into one parcel, or one order split into
  * several parcels (or both). The orders point here with their parcelId. When the postage it costs differs from what was
  * paid, the owner chose what happens: the difference refunded, or the buyer asked to pay the extra by a link.
  */
-const ParcelSchema = new mongoose.Schema(
+const ParcelSchema = new mongoose.Schema<InternalParcel>(
     {
         domain: { type: mongoose.Schema.Types.ObjectId, required: true },
         parcelId: { type: String, required: true, unique: true, default: generateUniqueId },
@@ -39,4 +65,8 @@ const ParcelSchema = new mongoose.Schema(
     { timestamps: true },
 );
 
-export default mongoose.models.Parcel || mongoose.model("Parcel", ParcelSchema);
+const ParcelModel =
+    (mongoose.models.Parcel as Model<InternalParcel> | undefined) ||
+    mongoose.model<InternalParcel>("Parcel", ParcelSchema);
+
+export default ParcelModel;

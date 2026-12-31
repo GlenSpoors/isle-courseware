@@ -1,10 +1,10 @@
 import GQLContext from "@/models/GQLContext";
-import CourseModel from "@/models/Course";
+import CourseModel, { type InternalCourse } from "@/models/Course";
 import UserModel from "@/models/User";
 import EnrolmentModel from "@/models/Enrolment";
-import LessonModel from "@/models/Lesson";
+import LessonModel, { type Lesson } from "@/models/Lesson";
 import constants from "@/config/constants";
-import { AssessmentModel, MarkModel } from "@/models/Marks";
+import { AssessmentModel, MarkModel, type Assessment } from "@/models/Marks";
 import { responses } from "@/config/strings";
 import { checkIfAuthenticated } from "@/lib/graphql";
 import { canManageCourseInContext } from "../courses/permissions";
@@ -22,14 +22,32 @@ import { UIConstants } from "@courselit/common-models";
 
 const permissions = UIConstants.permissions;
 
-const isStaffOf = (course: any, ctx: GQLContext) =>
+/** One change sent from the marks table. The browser sends it, so each part is checked before it is used. */
+interface MarkEntry {
+    assessmentId: unknown;
+    userId: unknown;
+    value?: unknown;
+    released?: unknown;
+    note?: unknown;
+}
+
+/** A submission as the feedback screens show it, with its mark once attachMarks has added it. */
+interface MarkedItem {
+    lessonId: string;
+    userId: string;
+    assessment?: Pick<Assessment, "assessmentId" | "title" | "maxMark">;
+    mark?: number | null;
+    markReleased?: boolean;
+}
+
+const isStaffOf = (course: Pick<InternalCourse, "creatorId" | "mentors">, ctx: GQLContext) =>
     canManageCourseInContext(course, ctx) ||
     (course.mentors ?? []).includes(ctx.user.userId);
 
 /** The courses the signed-in person can see marks for: all for admins, theirs for mentors. */
 async function staffCourses(ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const courses: any[] = await CourseModel.find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         type: { $in: ["course", "COURSE"] },
     } as any).select("courseId title creatorId mentors kind type");
@@ -39,7 +57,7 @@ async function staffCourses(ctx: GQLContext) {
 
 async function courseAsStaff(courseId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -48,7 +66,7 @@ async function courseAsStaff(courseId: string, ctx: GQLContext) {
     return course;
 }
 
-const presentAssessment = (a: any) => ({
+const presentAssessment = (a: Assessment) => ({
     assessmentId: a.assessmentId,
     courseId: a.courseId,
     title: a.title,
@@ -71,11 +89,11 @@ export const getMarksOverview = async (ctx: GQLContext) => {
     if (!ids.length) {
         return { courses: [], assessments: [], students: [], marks: [] };
     }
-    const assessments: any[] = await AssessmentModel.find({
+    const assessments = await AssessmentModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: ids },
     }).sort({ courseId: 1, order: 1, createdAt: 1 });
-    const users: any[] = await UserModel.find({
+    const users = await UserModel.find({
         domain: ctx.subdomain._id,
         "purchases.courseId": { $in: ids },
     }).select("userId name email purchases");
@@ -83,14 +101,14 @@ export const getMarksOverview = async (ctx: GQLContext) => {
         users.map((u) => u.userId),
         ctx,
     );
-    const enrolments: any[] = await EnrolmentModel.find({
+    const enrolments: { userId: string; courseId: string; status: string }[] = await EnrolmentModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: ids },
     }).select("courseId userId status");
     const status = new Map(
         enrolments.map((e) => [`${e.userId}|${e.courseId}`, e.status]),
     );
-    const marks: any[] = await MarkModel.find({
+    const marks = await MarkModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: ids },
     }).select("assessmentId userId value released note courseId");
@@ -107,8 +125,8 @@ export const getMarksOverview = async (ctx: GQLContext) => {
                 // courseId -> enrolment status, for the courses this person can see
                 enrolled: Object.fromEntries(
                     (u.purchases ?? [])
-                        .filter((p: any) => ids.includes(p.courseId))
-                        .map((p: any) => [
+                        .filter((p) => ids.includes(p.courseId))
+                        .map((p) => [
                             p.courseId,
                             status.get(`${u.userId}|${p.courseId}`) ?? "enrolled",
                         ]),
@@ -162,7 +180,7 @@ export const createAssessment = async ({
         domain: ctx.subdomain._id,
         courseId: course.courseId,
     });
-    const created: any = await AssessmentModel.create({
+    const created = await AssessmentModel.create({
         domain: ctx.subdomain._id,
         courseId: course.courseId,
         title: name,
@@ -185,7 +203,7 @@ export const updateAssessment = async ({
     fieldsJson: string;
     ctx: GQLContext;
 }) => {
-    const assessment: any = await AssessmentModel.findOne({
+    const assessment = await AssessmentModel.findOne({
         domain: ctx.subdomain._id,
         assessmentId,
     });
@@ -222,7 +240,7 @@ export const updateAssessment = async ({
 
 /** Deleting is only possible while nothing has been marked; otherwise archive it. */
 export const deleteAssessment = async (assessmentId: string, ctx: GQLContext) => {
-    const assessment: any = await AssessmentModel.findOne({
+    const assessment = await AssessmentModel.findOne({
         domain: ctx.subdomain._id,
         assessmentId,
     });
@@ -257,7 +275,7 @@ export async function applyMark({
     reason,
 }: {
     ctx: GQLContext;
-    assessment: any;
+    assessment: Assessment;
     userId: string;
     // undefined = leave as is, null = clear
     value?: number | null;
@@ -272,7 +290,7 @@ export async function applyMark({
             );
         }
     }
-    let mark: any = await MarkModel.findOne({
+    let mark = await MarkModel.findOne({
         domain: ctx.subdomain._id,
         assessmentId: assessment.assessmentId,
         userId,
@@ -331,11 +349,11 @@ export async function applyMark({
 }
 
 /** Tells a student their mark for an assessment has been released (it is on their Marks page). Never blocks the release. */
-async function notifyMarkReleased(ctx: GQLContext, assessment: any, userId: string) {
+async function notifyMarkReleased(ctx: GQLContext, assessment: Assessment, userId: string) {
     try {
-        const student: any = await UserModel.findOne({ domain: ctx.subdomain._id, userId });
+        const student = await UserModel.findOne({ domain: ctx.subdomain._id, userId });
         if (!student?.email || student.active === false) return;
-        const course: any = await CourseModel.findOne({ domain: ctx.subdomain._id, courseId: assessment.courseId });
+        const course = await CourseModel.findOne({ domain: ctx.subdomain._id, courseId: assessment.courseId });
         const bodyHtml = `<p style="margin:0 0 12px">Your mark for <strong>${escapeHtml(assessment.title)}</strong>${course ? ` in <strong>${escapeHtml(course.title)}</strong>` : ""} has been released.</p>${emailButton(`${ctx.address}/dashboard/marks`, "See your marks")}`;
         await addMailJob({
             to: [student.email],
@@ -366,34 +384,34 @@ export const setMarks = async (
     ctx: GQLContext,
 ) => {
     checkIfAuthenticated(ctx);
-    const entries = JSON.parse(entriesJson);
+    const entries: MarkEntry[] = JSON.parse(entriesJson);
     if (!Array.isArray(entries) || entries.length > 5000) {
         throw new Error(responses.invalid_input);
     }
     const assessmentIds = Array.from(
-        new Set(entries.map((e: any) => String(e.assessmentId))),
+        new Set(entries.map((e: MarkEntry) => String(e.assessmentId))),
     );
-    const assessments: any[] = await AssessmentModel.find({
+    const assessments = await AssessmentModel.find({
         domain: ctx.subdomain._id,
         assessmentId: { $in: assessmentIds },
     });
     const byId = new Map(assessments.map((a) => [a.assessmentId, a]));
     const courseIds = Array.from(new Set(assessments.map((a) => a.courseId)));
-    const courses: any[] = await CourseModel.find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: courseIds },
     });
     const allowed = new Set(
         courses.filter((c) => isStaffOf(c, ctx)).map((c) => c.courseId),
     );
-    const users: any[] = await UserModel.find({
+    const users = await UserModel.find({
         domain: ctx.subdomain._id,
-        userId: { $in: Array.from(new Set(entries.map((e: any) => String(e.userId)))) },
+        userId: { $in: Array.from(new Set(entries.map((e: MarkEntry) => String(e.userId)))) },
     }).select("userId purchases");
     const enrolledIn = new Map(
         users.map((u) => [
             u.userId,
-            new Set((u.purchases ?? []).map((p: any) => p.courseId)),
+            new Set((u.purchases ?? []).map((p) => p.courseId)),
         ]),
     );
 
@@ -418,6 +436,7 @@ export const setMarks = async (
     let changed = 0;
     for (const e of entries) {
         const assessment = byId.get(String(e.assessmentId));
+        if (!assessment) continue;
         const did = await applyMark({
             ctx,
             assessment,
@@ -442,18 +461,18 @@ export const getMarkHistory = async (
     userId: string,
     ctx: GQLContext,
 ) => {
-    const assessment: any = await AssessmentModel.findOne({
+    const assessment = await AssessmentModel.findOne({
         domain: ctx.subdomain._id,
         assessmentId,
     });
     if (!assessment) throw new Error(responses.item_not_found);
     await courseAsStaff(assessment.courseId, ctx);
-    const mark: any = await MarkModel.findOne({
+    const mark = await MarkModel.findOne({
         domain: ctx.subdomain._id,
         assessmentId,
         userId,
     });
-    return (mark?.history ?? []).map((h: any) => ({
+    return (mark?.history ?? []).map((h) => ({
         at: h.at,
         byName: h.byName,
         action: h.action,
@@ -478,48 +497,48 @@ export const getMyMarks = async (ctx: GQLContext) => {
 export const getStudentMarks = async (userId: string, ctx: GQLContext) => {
     const courses = await staffCourses(ctx);
     if (!courses.length) throw new Error(responses.action_not_allowed);
-    return releasedMarksOf(userId, ctx, courses.map((c: any) => c.courseId));
+    return releasedMarksOf(userId, ctx, courses.map((c) => c.courseId));
 };
 
 /** Name and email of a student, for a statement issued by staff (same visibility as the marks table). */
 export const getStudentHeader = async (userId: string, ctx: GQLContext) => {
     const courses = await staffCourses(ctx);
     if (!courses.length) throw new Error(responses.action_not_allowed);
-    const ids = courses.map((c: any) => c.courseId);
-    const user: any = await UserModel.findOne({ domain: ctx.subdomain._id, userId }).select("name email purchases");
+    const ids = courses.map((c) => c.courseId);
+    const user = await UserModel.findOne({ domain: ctx.subdomain._id, userId }).select("name email purchases");
     const theirs =
         !!user &&
-        ((user.purchases ?? []).some((p: any) => ids.includes(p.courseId)) ||
+        ((user.purchases ?? []).some((p) => ids.includes(p.courseId)) ||
             !!(await MarkModel.exists({ domain: ctx.subdomain._id, userId, courseId: { $in: ids } } as any)));
     if (!theirs) throw new Error(responses.item_not_found);
     return { name: user.name || user.email, email: user.email };
 };
 
 async function releasedMarksOf(userId: string, ctx: GQLContext, onlyCourseIds?: string[]) {
-    const marks: any[] = await MarkModel.find({
+    const marks = await MarkModel.find({
         domain: ctx.subdomain._id,
         userId,
         released: true,
         value: { $ne: null },
     });
     if (!marks.length) return [];
-    const assessments: any[] = await AssessmentModel.find({
+    const assessments = await AssessmentModel.find({
         domain: ctx.subdomain._id,
         assessmentId: { $in: marks.map((m) => m.assessmentId) },
         archived: { $ne: true },
         ...(onlyCourseIds ? { courseId: { $in: onlyCourseIds } } : {}),
     });
     const byId = new Map(assessments.map((a) => [a.assessmentId, a]));
-    const courses: any[] = await CourseModel.find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: Array.from(new Set(assessments.map((a) => a.courseId))) },
     }).select("courseId title kind type");
     const titles = new Map(courses.filter((c) => !isMedia(c)).map((c) => [c.courseId, c.title]));
-    return marks
-        .filter((m) => byId.has(m.assessmentId) && titles.has(byId.get(m.assessmentId).courseId))
-        .map((m) => {
-            const a = byId.get(m.assessmentId);
-            return {
+    return marks.flatMap((m) => {
+        const a = byId.get(m.assessmentId);
+        if (!a || !titles.has(a.courseId)) return [];
+        return [
+            {
                 courseId: a.courseId,
                 courseTitle: titles.get(a.courseId) ?? "",
                 assessmentId: a.assessmentId,
@@ -530,22 +549,26 @@ async function releasedMarksOf(userId: string, ctx: GQLContext, onlyCourseIds?: 
                 value: m.value,
                 note: m.note ?? "",
                 updatedAt: m.updatedAt,
-            };
-        });
+            },
+        ];
+    });
 }
 
 /** For the feedback screens: the assessment linked to an activity, and a student's mark on it. */
-export async function attachMarks(items: any[], ctx: GQLContext) {
+export async function attachMarks<T extends MarkedItem>(
+    items: T[],
+    ctx: GQLContext,
+): Promise<T[]> {
     const lessonIds = Array.from(new Set(items.map((i) => i.lessonId)));
     if (!lessonIds.length) return items;
-    const assessments: any[] = await AssessmentModel.find({
+    const assessments = await AssessmentModel.find({
         domain: ctx.subdomain._id,
         lessonId: { $in: lessonIds },
         archived: { $ne: true },
     });
     if (!assessments.length) return items;
     const byLesson = new Map(assessments.map((a) => [a.lessonId, a]));
-    const marks: any[] = await MarkModel.find({
+    const marks = await MarkModel.find({
         domain: ctx.subdomain._id,
         assessmentId: { $in: assessments.map((a) => a.assessmentId) },
     });
@@ -579,7 +602,7 @@ export async function markFromFeedback({
     userId: string;
     value: number | null;
 }) {
-    const assessment: any = await AssessmentModel.findOne({
+    const assessment = await AssessmentModel.findOne({
         domain: ctx.subdomain._id,
         courseId,
         lessonId,
@@ -602,7 +625,7 @@ export async function markFromFeedback({
 /** The activities of a course (including those inside sessions), to link assessments to. */
 export const getCourseActivities = async (courseId: string, ctx: GQLContext) => {
     const course = await courseAsStaff(courseId, ctx);
-    const lessons: any[] = await LessonModel.find({
+    const lessons: Pick<Lesson, "lessonId" | "title">[] = await LessonModel.find({
         domain: ctx.subdomain._id,
         courseId: course.courseId,
         type: constants.activity,
@@ -624,7 +647,7 @@ export const getMarksAccess = async (ctx: GQLContext): Promise<boolean> => {
     )
         return true;
     if ((await staffCourses(ctx)).length) return true;
-    const ids = (ctx.user.purchases ?? []).map((p: any) => p.courseId);
+    const ids = (ctx.user.purchases ?? []).map((p) => p.courseId);
     if (!ids.length) return false;
     return !!(await AssessmentModel.exists({
         domain: ctx.subdomain._id,

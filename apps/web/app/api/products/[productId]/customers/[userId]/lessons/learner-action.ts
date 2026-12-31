@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import UserModel from "@models/User";
 import { getLessonOrThrow } from "@/graphql/lessons/logic";
 import { publicApiError } from "@/app/api/public-api";
@@ -9,7 +10,7 @@ export async function resolveLearnerLessonAction({
     lessonId,
 }: {
     auth: {
-        domain: { _id: unknown };
+        domain: { _id: mongoose.Types.ObjectId };
         ctx: {
             user: unknown;
             subdomain: unknown;

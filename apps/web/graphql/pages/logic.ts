@@ -351,7 +351,10 @@ export const getPages = async (
     return pages;
 };
 
-export const initMandatoryPages = async (domain: Domain, user: User) => {
+export const initMandatoryPages = async (
+    domain: Domain,
+    user: Pick<User, "userId">,
+) => {
     await PageModel.bulkWrite([
         {
             updateOne: {

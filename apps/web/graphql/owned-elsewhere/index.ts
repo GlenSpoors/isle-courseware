@@ -18,7 +18,7 @@ async function setOwnedElsewhere(
     checkIfAuthenticated(ctx);
     const where = { domain: ctx.subdomain._id, userId: ctx.user.userId };
     if (owned) {
-        const course: any = await (CourseModel as any).findOne({
+        const course = await CourseModel.findOne({
             domain: ctx.subdomain._id,
             courseId,
             published: true,
@@ -27,14 +27,14 @@ async function setOwnedElsewhere(
         if (!course || sources.length === 0) {
             throw new Error("This product does not list another place to buy it");
         }
-        const mine: any = await (UserModel as any).findOne(where);
+        const mine = await UserModel.findOne(where);
         if (!(mine?.ownedElsewhere ?? []).some((x: any) => x.courseId === courseId)) {
-            await (UserModel as any).updateOne(where, {
+            await UserModel.updateOne(where, {
                 $push: { ownedElsewhere: { courseId, at: new Date() } },
             });
         }
     } else {
-        await (UserModel as any).updateOne(where, {
+        await UserModel.updateOne(where, {
             $pull: { ownedElsewhere: { courseId } },
         });
     }
@@ -44,13 +44,13 @@ async function setOwnedElsewhere(
 /** What the person marked as owned elsewhere, with each product's sources. */
 async function getOwnedElsewhere(ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const mine: any = await (UserModel as any).findOne({
+    const mine = await UserModel.findOne({
         domain: ctx.subdomain._id,
         userId: ctx.user.userId,
     });
     const ids = (mine?.ownedElsewhere ?? []).map((x: any) => x.courseId);
     if (!ids.length) return { items: [] };
-    const courses: any[] = await (CourseModel as any).find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: ids },
         published: true,

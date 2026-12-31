@@ -30,13 +30,13 @@ export async function orderFor(
     userId: string,
     courseId: string,
 ): Promise<string> {
-    const memberships: any[] = await (MembershipModel as any)
+    const memberships = await MembershipModel
         .find({ domain, userId, entityType: "course", entityId: courseId, status: "active" })
         .lean();
     for (const membership of memberships) {
         // A product that came with a community's plan was paid for on that membership.
         const paying = membership.isIncludedInPlan
-            ? await (MembershipModel as any)
+            ? await MembershipModel
                   .findOne({
                       domain,
                       userId,
@@ -47,7 +47,7 @@ export async function orderFor(
                   .lean()
             : membership;
         if (!paying) continue;
-        const invoice: any = await (InvoiceModel as any)
+        const invoice = await InvoiceModel
             .findOne({
                 domain,
                 membershipId: paying.membershipId,

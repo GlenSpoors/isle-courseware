@@ -36,7 +36,7 @@ export async function GET(
     if (!session) {
         return Response.json({ message: "Unauthorized" }, { status: 401 });
     }
-    const user: any = await UserModel.findOne({
+    const user = await UserModel.findOne({
         email: session.user?.email,
         domain: domain._id,
         active: true,
@@ -52,7 +52,7 @@ export async function GET(
     if (!lesson?.media?.mediaId || lesson.type !== "file") {
         return Response.json({ message: "Not found" }, { status: 404 });
     }
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         domain: domain._id,
         courseId: lesson.courseId,
     });

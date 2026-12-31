@@ -641,7 +641,7 @@ export const markLessonCompleted = async (
     // Check SCORM completion status
     if (lesson.type === scorm) {
         // Re-fetch user using .lean() to get a plain JS object.
-        const freshUser: any = await UserModel.findById(ctx.user._id).lean();
+        const freshUser = await UserModel.findById(ctx.user._id).lean();
         const purchase = freshUser?.purchases?.[enrolledItemIndex];
         const lessonData = (purchase as any)?.scormData?.lessons?.[lessonId];
 
@@ -964,7 +964,7 @@ export const getQuizResults = async (lessonId: string, ctx: GQLContext) => {
             attempt,
         ]);
     }
-    const people: any[] = await UserModel.find(
+    const people = await UserModel.find(
         {
             domain: ctx.subdomain._id,
             userId: { $in: Array.from(byUser.keys()) },

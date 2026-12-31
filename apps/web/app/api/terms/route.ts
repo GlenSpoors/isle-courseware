@@ -6,13 +6,13 @@ import { recordAcceptance, termsState } from "@/lib/terms";
 import { error } from "@/services/logger";
 
 async function who(req: NextRequest) {
-    const domain: any = await (DomainModel as any).findOne({
+    const domain = await DomainModel.findOne({
         name: req.headers.get("domain"),
     });
     if (!domain) return { domain: null, user: null };
     const session = await auth.api.getSession({ headers: req.headers });
     const user: any = session
-        ? await (UserModel as any).findOne({
+        ? await UserModel.findOne({
               email: session.user!.email,
               domain: domain._id,
               active: true,

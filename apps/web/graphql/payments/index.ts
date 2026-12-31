@@ -1,3 +1,7 @@
+import type { HydratedDocument } from "mongoose";
+import type Stripe from "stripe";
+import type StripePayment from "@/payments-new/stripe-payment";
+import type { InternalInvoice } from "@models/Invoice";
 import { GraphQLFloat, GraphQLNonNull, GraphQLString } from "graphql";
 import { GraphQLJSONObject } from "graphql-type-json";
 import GQLContext from "@/models/GQLContext";
@@ -27,26 +31,26 @@ const assertCanSeePayments = (ctx: GQLContext) => {
 /** Paid invoices, newest first, with who paid and for what (site managers only). */
 async function getPaymentsList(ctx: GQLContext) {
     assertCanSeePayments(ctx);
-    const invoices: any[] = await (InvoiceModel as any)
+    const invoices = await InvoiceModel
         .find({ domain: ctx.subdomain._id, status: "paid" })
         .sort({ createdAt: -1 })
         .limit(200);
-    const memberships: any[] = await (MembershipModel as any).find({
+    const memberships = await MembershipModel.find({
         domain: ctx.subdomain._id,
         membershipId: { $in: invoices.map((i) => i.membershipId) },
     });
     const byMembership = new Map(memberships.map((m) => [m.membershipId, m]));
-    const users: any[] = await (UserModel as any).find({
+    const users = await UserModel.find({
         domain: ctx.subdomain._id,
         userId: { $in: memberships.map((m) => m.userId) },
     });
     const byUser = new Map(users.map((u) => [u.userId, u]));
-    const courses: any[] = await (CourseModel as any).find({
+    const courses = await CourseModel.find({
         domain: ctx.subdomain._id,
         courseId: { $in: memberships.map((m) => m.entityId) },
     });
     const byCourse = new Map(courses.map((c) => [c.courseId, c]));
-    const plans: any[] = await (PaymentPlanModel as any).find({
+    const plans = await PaymentPlanModel.find({
         domain: ctx.subdomain._id,
         planId: { $in: memberships.map((m) => m.paymentPlanId).filter(Boolean) },
     });
@@ -69,7 +73,7 @@ async function getPaymentsList(ctx: GQLContext) {
                 refunded: !!i.refundedAt,
                 refundedTotal: i.refundedTotal || 0,
                 refundable: i.refundedAt ? 0 : roundMoney(i.amount - (i.refundedTotal || 0)),
-                partRefunds: (i.partRefunds || []).map((p: any) => ({ number: p.number, amount: p.amount, reason: p.reason || "" })),
+                partRefunds: (i.partRefunds || []).map((p) => ({ number: p.number, amount: p.amount, reason: p.reason || "" })),
                 refundNumber: i.refundNumber || "",
                 endsAt: m?.cancelAtPeriodEnd && m?.status === "active" ? m.accessUntil || null : null,
                 endsSoon: !!(m?.cancelAtPeriodEnd && m?.status === "active"),
@@ -77,9 +81,9 @@ async function getPaymentsList(ctx: GQLContext) {
                 canCancel:
                     !!m?.subscriptionId &&
                     m.status === "active" &&
-                    ["subscription", "emi"].includes(planById.get(m.paymentPlanId)?.type),
+                    ["subscription", "emi"].includes(planById.get(m.paymentPlanId)?.type ?? ""),
                 payments: memberships.length
-                    ? (invoices as any[]).filter((x) => x.membershipId === i.membershipId && !x.refundedAt).length
+                    ? invoices.filter((x) => x.membershipId === i.membershipId && !x.refundedAt).length
                     : 1,
             };
         }),
@@ -87,13 +91,15 @@ async function getPaymentsList(ctx: GQLContext) {
 }
 
 async function stripeFor(ctx: GQLContext) {
-    const domain: any = await (DomainModel as any).findById(ctx.subdomain._id);
-    const method: any = await getPaymentMethodFromSettings(domain.settings, "stripe");
+    const domain = await DomainModel.findById(ctx.subdomain._id);
+    if (!domain) throw new Error("The site was not found");
+    const method = (await getPaymentMethodFromSettings(domain.settings, "stripe")) as StripePayment | null;
+    if (!method) throw new Error("Stripe is not set up.");
     return method.stripe;
 }
 
 /** Returns one paid invoice's money to the card through Stripe and records the credit note (access ends). */
-async function refundOne(ctx: GQLContext, stripe: any, invoice: any) {
+async function refundOne(ctx: GQLContext, stripe: Stripe, invoice: HydratedDocument<InternalInvoice>) {
     if (invoice.refundedAt) return false;
     if (invoice.paymentProcessor !== "stripe") {
         throw new Error("Only Stripe payments can be refunded from here");
@@ -114,7 +120,7 @@ async function refundOne(ctx: GQLContext, stripe: any, invoice: any) {
 /** Returns PART of a paid invoice to the card (the buyer keeps access) and records a credit note for that amount. */
 async function refundPart(ctx: GQLContext, invoiceId: string, amountIn: number, reason?: string) {
     assertCanSeePayments(ctx);
-    const invoice: any = await (InvoiceModel as any).findOne({ domain: ctx.subdomain._id, invoiceId, status: "paid" });
+    const invoice = await InvoiceModel.findOne({ domain: ctx.subdomain._id, invoiceId, status: "paid" });
     if (!invoice) throw new Error("That payment was not found");
     if (invoice.refundedAt) throw new Error("This payment has already been refunded");
     if (invoice.paymentProcessor !== "stripe") throw new Error("Only Stripe payments can be refunded from here");
@@ -130,7 +136,7 @@ async function refundPart(ctx: GQLContext, invoiceId: string, amountIn: number, 
 /** Refunds a paid invoice in full through Stripe, then records the credit note and ends access. */
 async function refundInvoice(ctx: GQLContext, invoiceId: string) {
     assertCanSeePayments(ctx);
-    const invoice: any = await (InvoiceModel as any).findOne({
+    const invoice = await InvoiceModel.findOne({
         domain: ctx.subdomain._id,
         invoiceId,
         status: "paid",
@@ -148,15 +154,15 @@ async function refundInvoice(ctx: GQLContext, invoiceId: string) {
 async function cancelSubscription(ctx: GQLContext, invoiceId: string, refund: string) {
     assertCanSeePayments(ctx);
     if (!["none", "last", "all", "period_end"].includes(refund)) throw new Error("Choose what to do about the money");
-    const invoice: any = await (InvoiceModel as any).findOne({ domain: ctx.subdomain._id, invoiceId, status: "paid" });
+    const invoice = await InvoiceModel.findOne({ domain: ctx.subdomain._id, invoiceId, status: "paid" });
     if (!invoice) throw new Error("That payment was not found");
-    const membership: any = await (MembershipModel as any).findOne({ domain: ctx.subdomain._id, membershipId: invoice.membershipId });
+    const membership = await MembershipModel.findOne({ domain: ctx.subdomain._id, membershipId: invoice.membershipId });
     if (!membership?.subscriptionId) throw new Error("This payment is not part of a running subscription");
     const stripe = await stripeFor(ctx);
     if (refund === "period_end") {
         // Stop renewing but keep access until the period already paid for runs out; no refund.
-        const sub: any = await stripe.subscriptions.update(membership.subscriptionId, { cancel_at_period_end: true });
-        const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? sub.cancel_at;
+        const sub = await stripe.subscriptions.update(membership.subscriptionId, { cancel_at_period_end: true });
+        const end = sub.current_period_end ?? sub.cancel_at;
         membership.cancelAtPeriodEnd = true;
         if (end) membership.accessUntil = new Date(end * 1000);
         await membership.save();
@@ -173,7 +179,7 @@ async function cancelSubscription(ctx: GQLContext, invoiceId: string, refund: st
     await endIncludedAccess(ctx.subdomain._id, membership);
     let refunded = 0;
     if (refund !== "none") {
-        const paid: any[] = await (InvoiceModel as any)
+        const paid = await InvoiceModel
             .find({ domain: ctx.subdomain._id, membershipId: membership.membershipId, status: "paid", refundedAt: { $exists: false } })
             .sort({ createdAt: -1 });
         const toRefund = refund === "all" ? paid : paid.filter((p) => p.invoiceId === invoiceId);
@@ -188,7 +194,7 @@ export default {
     queries: {
         getPaymentsList: {
             type: GraphQLJSONObject,
-            resolve: (_: any, __: any, ctx: GQLContext) => getPaymentsList(ctx),
+            resolve: (_: unknown, __: unknown, ctx: GQLContext) => getPaymentsList(ctx),
         },
     },
     mutations: {
@@ -198,7 +204,7 @@ export default {
                 invoiceId: { type: new GraphQLNonNull(GraphQLString) },
                 refund: { type: new GraphQLNonNull(GraphQLString) },
             },
-            resolve: (_: any, { invoiceId, refund }: any, ctx: GQLContext) => cancelSubscription(ctx, invoiceId, refund),
+            resolve: (_: unknown, { invoiceId, refund }: { invoiceId: string; refund: string }, ctx: GQLContext) => cancelSubscription(ctx, invoiceId, refund),
         },
         refundPart: {
             type: GraphQLJSONObject,
@@ -207,12 +213,12 @@ export default {
                 amount: { type: new GraphQLNonNull(GraphQLFloat) },
                 reason: { type: GraphQLString },
             },
-            resolve: (_: any, { invoiceId, amount, reason }: any, ctx: GQLContext) => refundPart(ctx, invoiceId, amount, reason),
+            resolve: (_: unknown, { invoiceId, amount, reason }: { invoiceId: string; amount: number; reason?: string }, ctx: GQLContext) => refundPart(ctx, invoiceId, amount, reason),
         },
         refundInvoice: {
             type: GraphQLJSONObject,
             args: { invoiceId: { type: new GraphQLNonNull(GraphQLString) } },
-            resolve: (_: any, { invoiceId }: any, ctx: GQLContext) => refundInvoice(ctx, invoiceId),
+            resolve: (_: unknown, { invoiceId }: { invoiceId: string }, ctx: GQLContext) => refundInvoice(ctx, invoiceId),
         },
     },
 };

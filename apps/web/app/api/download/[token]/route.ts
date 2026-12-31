@@ -114,7 +114,7 @@ export async function GET(
     });
 
     // Whose copy the files are, when personal copies are on.
-    const buyer: any = await UserModel.findOne({
+    const buyer = await UserModel.findOne({
         domain: domain._id,
         userId: downloadLink.userId,
     });
@@ -143,7 +143,7 @@ export async function GET(
                               headers: req.headers,
                           })
                         : null;
-                    if (copy) {
+                    if (copy && buyer) {
                         const name = String(lesson.media!.originalFileName);
                         await recordAccess({
                             ...fromHeaders(req.headers),

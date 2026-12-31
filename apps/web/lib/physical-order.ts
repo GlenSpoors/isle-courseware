@@ -1,3 +1,7 @@
+import type Stripe from "stripe";
+import type { InternalCourse } from "@models/Course";
+import type { InvoiceItem } from "@models/Invoice";
+import type { InternalOrder } from "@models/Order";
 import mongoose from "mongoose";
 import CourseModel from "@models/Course";
 import InvoiceModel from "@models/Invoice";
@@ -15,9 +19,15 @@ import {
 import { error } from "@/services/logger";
 import { choiceOptions } from "@/lib/product-variants";
 
+/** A paid checkout. Newer Stripe versions put the delivery address under collected_information. */
+type PaidSession = Stripe.Checkout.Session & {
+    collected_information?: { shipping_details?: Stripe.Checkout.Session.ShippingDetails | null } | null;
+    shipping?: Stripe.Checkout.Session.ShippingDetails | null;
+};
+
 /** Takes what was bought off the stock: from each combination if stock is counted that way, else from the item's total. */
-async function takeStock(domain: mongoose.Types.ObjectId, courseId: string, items: any[] | undefined) {
-    const course: any = await (CourseModel as any).findOne({ domain, courseId });
+async function takeStock(domain: mongoose.Types.ObjectId, courseId: string, items: InvoiceItem[] | undefined) {
+    const course = await CourseModel.findOne({ domain, courseId });
     const physical = course?.details?.physical;
     if (!physical) return;
     const bought = items?.length ? items : [{ answers: [], quantity: 1 }];
@@ -25,19 +35,19 @@ async function takeStock(domain: mongoose.Types.ObjectId, courseId: string, item
         const picks = choiceOptions(physical.options);
         for (const line of bought) {
             const values = picks.map((x) => String(line.answers?.[x.index] ?? ""));
-            const at = physical.variants.findIndex((v: any) => v.values.length === values.length && v.values.every((x: string, i: number) => x === values[i]));
+            const at = physical.variants.findIndex((v) => v.values.length === values.length && v.values.every((x, i) => x === values[i]));
             if (at < 0 || physical.variants[at].stock === null) continue;
             const field = `details.physical.variants.${at}.stock`;
-            const done = await (CourseModel as any).updateOne({ domain, courseId, [field]: { $gte: line.quantity } }, { $inc: { [field]: -line.quantity } });
-            if (!done.modifiedCount) await (CourseModel as any).updateOne({ domain, courseId }, { $set: { [field]: 0 } });
+            const done = await CourseModel.updateOne({ domain, courseId, [field]: { $gte: line.quantity } }, { $inc: { [field]: -line.quantity } });
+            if (!done.modifiedCount) await CourseModel.updateOne({ domain, courseId }, { $set: { [field]: 0 } });
         }
         return;
     }
     if (physical.stock === null || physical.stock === undefined) return;
     const total = bought.reduce((n, l) => n + (l.quantity || 1), 0);
     const field = "details.physical.stock";
-    const done = await (CourseModel as any).updateOne({ domain, courseId, [field]: { $gte: total } }, { $inc: { [field]: -total } });
-    if (!done.modifiedCount) await (CourseModel as any).updateOne({ domain, courseId }, { $set: { [field]: 0 } });
+    const done = await CourseModel.updateOne({ domain, courseId, [field]: { $gte: total } }, { $inc: { [field]: -total } });
+    if (!done.modifiedCount) await CourseModel.updateOne({ domain, courseId }, { $set: { [field]: 0 } });
 }
 
 /**
@@ -47,19 +57,19 @@ async function takeStock(domain: mongoose.Types.ObjectId, courseId: string, item
 export async function createOrder(
     domainId: mongoose.Types.ObjectId,
     invoiceId: string,
-    session: any,
+    session: PaidSession,
     how: { shippingPaid: number; underpaid: (country: string) => boolean; cartId?: string },
 ) {
-    const invoice: any = await (InvoiceModel as any).findOne({ domain: domainId, invoiceId });
+    const invoice = await InvoiceModel.findOne({ domain: domainId, invoiceId });
     if (!invoice) return null;
-    if (await (OrderModel as any).findOne({ invoiceId })) return null;
-    const membership: any = await (MembershipModel as any).findOne({ domain: domainId, membershipId: invoice.membershipId });
+    if (await OrderModel.findOne({ invoiceId })) return null;
+    const membership = await MembershipModel.findOne({ domain: domainId, membershipId: invoice.membershipId });
     if (!membership) return null;
     // Newer Stripe versions put the address under collected_information.
-    const shipping = session.shipping_details || session.collected_information?.shipping_details || session.shipping || {};
-    const address = shipping.address || {};
+    const shipping = session.shipping_details || session.collected_information?.shipping_details || session.shipping;
+    const address: Partial<Stripe.Address> = shipping?.address || {};
     const country = String(address.country || "");
-    const order: any = await (OrderModel as any).create({
+    const order = await OrderModel.create({
         checkShipping: country !== "" && how.underpaid(country),
         domain: domainId,
         invoiceId,
@@ -68,9 +78,9 @@ export async function createOrder(
         shippingPaid: how.shippingPaid,
         ...(how.cartId ? { cartId: how.cartId } : {}),
         ...(invoice.customOptions?.length ? { customOptions: invoice.customOptions } : {}),
-        ...(invoice.items?.length ? { items: invoice.items, quantity: invoice.items.reduce((n: number, l: any) => n + l.quantity, 0) } : {}),
+        ...(invoice.items?.length ? { items: invoice.items, quantity: invoice.items.reduce((n, l) => n + l.quantity, 0) } : {}),
         shipTo: {
-            name: shipping.name || "",
+            name: shipping?.name || "",
             line1: address.line1 || "",
             line2: address.line2 || "",
             city: address.city || "",
@@ -81,26 +91,26 @@ export async function createOrder(
     });
     // Off the stock (only where stock is being counted; never below nothing).
     await takeStock(domainId, membership.entityId, invoice.items);
-    const course: any = await (CourseModel as any).findOne({ domain: domainId, courseId: membership.entityId });
+    const course = await CourseModel.findOne({ domain: domainId, courseId: membership.entityId });
     return { order, course };
 }
 
 /** Tells the owner there is something to pack, and sends the buyer a confirmation of what they chose. */
-export async function sendOrderEmails(domainId: mongoose.Types.ObjectId, userId: string, made: { order: any; course: any }[]) {
+export async function sendOrderEmails(domainId: mongoose.Types.ObjectId, userId: string, made: { order: InternalOrder; course: InternalCourse | null }[]) {
     if (!made.length) return;
-    const domain: any = await (DomainModel as any).findById(domainId);
+    const domain = await DomainModel.findById(domainId);
     const to = domain?.settings?.businessEmail || domain?.email;
     const a = made[0].order.shipTo;
-    const addressHtml = [a.name, a.line1, a.line2, `${a.city} ${a.state} ${a.postalCode}`, a.country]
-        .map((x: string) => (x || "").trim())
+    const addressHtml = (a ? [a.name, a.line1, a.line2, `${a.city} ${a.state} ${a.postalCode}`, a.country] : [])
+        .map((x) => (x || "").trim())
         .filter(Boolean)
         .map(escapeHtml)
         .join("<br>");
     const titles = made.map((m) => m.course?.title || "item");
     const subject = titles.length > 1 ? `${titles[0]} and ${titles.length - 1} more` : titles[0];
-    const choicesHtml = (order: any, heading: string) =>
+    const choicesHtml = (order: InternalOrder, heading: string) =>
         order.customOptions?.length
-            ? `<p style="margin:10px 0 0"><strong>${heading}</strong><br>${order.customOptions.map((o: any) => `${escapeHtml(o.label)}: ${escapeHtml(o.value)}`).join("<br>")}</p>`
+            ? `<p style="margin:10px 0 0"><strong>${heading}</strong><br>${order.customOptions.map((o) => `${escapeHtml(o.label)}: ${escapeHtml(o.value)}`).join("<br>")}</p>`
             : "";
     const itemsHtml = (heading: string) =>
         made
@@ -108,7 +118,7 @@ export async function sendOrderEmails(domainId: mongoose.Types.ObjectId, userId:
             .join("");
     const from = getEmailFrom({ name: domain?.settings?.title || domain?.name || "", email: process.env.EMAIL_FROM || "" });
     // The buyer's copy: nothing about who prints it.
-    const buyer: any = await (UserModel as any).findOne({ domain: domainId, userId });
+    const buyer = await UserModel.findOne({ domain: domainId, userId });
     if (buyer?.email) {
         const times = Array.from(new Set(made.map((m) => m.course?.details?.physical?.makingTime).filter(Boolean))) as string[];
         await addMailJob({
@@ -141,23 +151,23 @@ export async function sendOrderEmails(domainId: mongoose.Types.ObjectId, userId:
 export async function recordPhysicalOrder(
     domainId: mongoose.Types.ObjectId,
     invoiceId: string,
-    session: any,
+    session: PaidSession,
 ) {
     try {
         if (session?.metadata?.physical !== "1") return;
-        const invoice: any = await (InvoiceModel as any).findOne({ domain: domainId, invoiceId });
-        if (!invoice || (await (OrderModel as any).findOne({ invoiceId }))) return;
-        const membership: any = await (MembershipModel as any).findOne({ domain: domainId, membershipId: invoice.membershipId });
+        const invoice = await InvoiceModel.findOne({ domain: domainId, invoiceId });
+        if (!invoice || (await OrderModel.findOne({ invoiceId }))) return;
+        const membership = await MembershipModel.findOne({ domain: domainId, membershipId: invoice.membershipId });
         if (!membership) return;
         const shippingPaid = Math.round(Number(session?.total_details?.amount_shipping || 0)) / 100;
         const total = Number(session.amount_total) / 100;
         if (Number.isFinite(total) && total > 0) {
             // The invoice was made with the item's price only; the real amount includes the postage.
-            await (InvoiceModel as any).updateOne({ _id: invoice._id }, { $set: { amount: total, shippingAmount: shippingPaid } });
+            await InvoiceModel.updateOne({ _id: invoice._id }, { $set: { amount: total, shippingAmount: shippingPaid } });
         }
-        const course: any = await (CourseModel as any).findOne({ domain: domainId, courseId: membership.entityId });
+        const course = await CourseModel.findOne({ domain: domainId, courseId: membership.entityId });
         const worldRate = course?.details?.physical?.shipWorld;
-        const site: any = await (DomainModel as any).findById(domainId);
+        const site = await DomainModel.findById(domainId);
         const home = countryOf(site?.settings).code;
         const made = await createOrder(domainId, invoiceId, session, {
             shippingPaid,

@@ -1,3 +1,6 @@
+import type { HydratedDocument } from "mongoose";
+import type { InternalUser } from "@courselit/orm-models";
+import type { InternalInvoice } from "@models/Invoice";
 import mongoose from "mongoose";
 import DomainModel from "@models/Domain";
 import InvoiceModel from "@models/Invoice";
@@ -41,9 +44,9 @@ export async function issueTaxInvoice(
 ) {
     try {
         const wanted = ([] as string[]).concat(invoiceIds);
-        const found: any[] = [];
+        const found: HydratedDocument<InternalInvoice>[] = [];
         for (const invoiceId of wanted) {
-            const invoice: any = await (InvoiceModel as any).findOne({
+            const invoice = await InvoiceModel.findOne({
                 domain: domainId,
                 invoiceId,
             });
@@ -51,7 +54,7 @@ export async function issueTaxInvoice(
                 continue;
             }
             // Claim it so two deliveries of the same webhook cannot both issue one.
-            const claimed = await (InvoiceModel as any).updateOne(
+            const claimed = await InvoiceModel.updateOne(
                 { _id: invoice._id, number: { $exists: false } },
                 { $set: { number: "issuing" } },
             );
@@ -61,11 +64,12 @@ export async function issueTaxInvoice(
             return;
         }
 
-        const domain: any = await (DomainModel as any).findOneAndUpdate(
+        const domain = await DomainModel.findOneAndUpdate(
             { _id: domainId },
             { $inc: { invoiceCounter: 1 } },
             { returnDocument: "after" },
         );
+        if (!domain) throw new Error("The site was not found");
         const number = String(domain.invoiceCounter).padStart(6, "0");
         const settings = domain.settings || {};
         const tax = taxOf(settings);
@@ -73,7 +77,7 @@ export async function issueTaxInvoice(
         for (const invoice of found) {
             const share = taxIncluded(invoice.amount, tax);
             gst = roundMoney(gst + share);
-            await (InvoiceModel as any).updateOne(
+            await InvoiceModel.updateOne(
                 { _id: invoice._id },
                 { $set: { number, gstAmount: share } },
             );
@@ -82,39 +86,39 @@ export async function issueTaxInvoice(
         const cur = found[0].currencyISOCode || settings.currencyISOCode || "aud";
         const row = (label: string, value: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${label}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${value}</td></tr>`;
-        let user: any = null;
+        let user: InternalUser | null = null;
         let itemRows = "";
         let postage = 0;
         let total = 0;
         const names: string[] = [];
         for (const invoice of found) {
-            const membership: any = await (MembershipModel as any).findOne({
+            const membership = await MembershipModel.findOne({
                 domain: domainId,
                 membershipId: invoice.membershipId,
             });
             if (!membership) continue;
             user =
                 user ??
-                (await (UserModel as any).findOne({
+                (await UserModel.findOne({
                     domain: domainId,
                     userId: membership.userId,
                 }));
             let item = "Purchase";
             if (membership.entityType === "course") {
-                const course: any = await (CourseModel as any).findOne({
+                const course = await CourseModel.findOne({
                     domain: domainId,
                     courseId: membership.entityId,
                 });
                 item = course?.title || item;
             } else if (membership.entityType === "community") {
-                const community: any = await (CommunityModel as any).findOne({
+                const community = await CommunityModel.findOne({
                     domain: domainId,
                     communityId: membership.entityId,
                 });
                 item = community?.name || item;
             }
-            const plan: any = membership.paymentPlanId
-                ? await (PaymentPlanModel as any).findOne({
+            const plan = membership.paymentPlanId
+                ? await PaymentPlanModel.findOne({
                       domain: domainId,
                       planId: membership.paymentPlanId,
                   })
@@ -129,11 +133,11 @@ export async function issueTaxInvoice(
             names.push(item);
             // A line for each size or colour bought, when they add up to what was charged (a discount code makes them differ).
             const goods = roundMoney(invoice.amount - (invoice.shippingAmount || 0));
-            const lines: any[] = invoice.items ?? [];
+            const lines = invoice.items ?? [];
             const listed = lines.length > 0 && Math.abs(lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0) - goods) < 0.005;
             itemRows += listed
                 ? lines
-                      .map((l) => row(`${escapeHtml(item)}${l.chosen?.length ? ` <span style="color:#6c645a">(${escapeHtml(l.chosen.map((c: any) => c.value).join(", "))})</span>` : ""}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}`, formatMoney(l.unitPrice * l.quantity, cur)))
+                      .map((l) => row(`${escapeHtml(item)}${l.chosen?.length ? ` <span style="color:#6c645a">(${escapeHtml(l.chosen.map((c) => c.value).join(", "))})</span>` : ""}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}`, formatMoney(l.unitPrice * l.quantity, cur)))
                       .join("")
                 : row(`${escapeHtml(item)}${plan?.name ? ` <span style="color:#6c645a">(${escapeHtml(plan.name)})</span>` : ""}`, formatMoney(goods, cur));
             postage = roundMoney(postage + (invoice.shippingAmount || 0));

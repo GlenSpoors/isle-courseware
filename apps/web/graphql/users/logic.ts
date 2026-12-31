@@ -1,6 +1,7 @@
 "use server";
 
 import UserModel from "@models/User";
+import type { HydratedDocument } from "mongoose";
 import { responses } from "@/config/strings";
 import { makeModelTextSearchable, checkIfAuthenticated } from "@/lib/graphql";
 import constants from "@/config/constants";
@@ -245,11 +246,12 @@ export const inviteCustomer = async (
 
     if (tags.length) {
         user = await updateUser(
-            { id: user.userId, tags: [...user.tags, ...tags] },
+            { id: user.userId, tags: [...(user.tags ?? []), ...tags] },
             ctx,
         );
     }
 
+    if (!user) throw new Error(responses.item_not_found);
     const paymentPlan = await getInternalPaymentPlan(ctx);
     const membership = await getMembership({
         domainId: ctx.subdomain._id,
@@ -444,7 +446,7 @@ export async function createUser({
     superAdmin?: boolean;
     subscribedToUpdates?: boolean;
     permissions?: string[];
-}): Promise<User> {
+}): Promise<HydratedDocument<InternalUser>> {
     if (permissions.length) {
         checkForInvalidPermissions(permissions);
     }
@@ -482,6 +484,7 @@ export async function createUser({
     );
 
     const createdUser = rawResult.value;
+    if (!createdUser) throw new Error(responses.internal_error);
     const isNewUser = !rawResult.lastErrorObject!.updatedExisting;
 
     if (isNewUser) {
@@ -749,7 +752,7 @@ export const getUserContent = async (
     return await getUserContentInternal(ctx, user);
 };
 
-async function getUserContentInternal(ctx: GQLContext, user: User) {
+async function getUserContentInternal(ctx: GQLContext, user: InternalUser) {
     const memberships = await MembershipModel.find<Membership>({
         domain: ctx.subdomain._id,
         userId: user.userId,

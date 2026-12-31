@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 import { generateUniqueId } from "@courselit/utils";
 
 /** Something that is marked in a course: an activity, a quiz, an exam, participation… */
@@ -19,6 +19,8 @@ export interface Assessment {
     // Archived assessments are hidden but keep their marks, because marks are never deleted.
     archived: boolean;
     order: number;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 const AssessmentSchema = new mongoose.Schema<Assessment>(
@@ -70,6 +72,8 @@ export interface Mark {
     released: boolean;
     note?: string;
     history: MarkChange[];
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 const MarkSchema = new mongoose.Schema<Mark>(
@@ -103,8 +107,9 @@ MarkSchema.index({ domain: 1, courseId: 1 });
 MarkSchema.index({ domain: 1, userId: 1 });
 
 export const AssessmentModel =
-    mongoose.models.Assessment ||
+    (mongoose.models.Assessment as Model<Assessment> | undefined) ||
     mongoose.model<Assessment>("Assessment", AssessmentSchema);
 
 export const MarkModel =
-    mongoose.models.Mark || mongoose.model<Mark>("Mark", MarkSchema);
+    (mongoose.models.Mark as Model<Mark> | undefined) ||
+    mongoose.model<Mark>("Mark", MarkSchema);

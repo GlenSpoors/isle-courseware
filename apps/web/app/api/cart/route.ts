@@ -9,7 +9,7 @@ import { error } from "@/services/logger";
 import { getDomain, getUser } from "../payment/initiate/route";
 
 async function context(req: NextRequest) {
-    const domain: any = await getDomain(req.headers.get("domain"));
+    const domain = await getDomain(req.headers.get("domain"));
     if (!domain) return null;
     const session = await auth.api.getSession({ headers: req.headers });
     const user = await getUser(session, domain._id);
@@ -23,13 +23,13 @@ export async function GET(req: NextRequest) {
         if (!here)
             return Response.json({ available: false }, { status: 404 });
         const id = new URL(req.url).searchParams.get("id") || "";
-        const course: any = await (CourseModel as any).findOne({
+        const course = await CourseModel.findOne({
             domain: here.domain._id,
             courseId: id,
             published: true,
         });
         const plan = course ? await cartPlan(here.domain._id, course) : null;
-        if (!course || !plan || !(plan.oneTimeAmount > 0)) {
+        if (!course || !plan || !plan.oneTimeAmount) {
             return Response.json({ available: false });
         }
         const physical = course.details?.physical?.enabled
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
             return Response.json({ available: false });
         const owned =
             !!here.user &&
-            !!(await (MembershipModel as any).exists({
+            !!(await MembershipModel.exists({
                 domain: here.domain._id,
                 userId: here.user.userId,
                 entityId: id,

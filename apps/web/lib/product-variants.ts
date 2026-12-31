@@ -13,6 +13,12 @@ export interface Variant {
     stock: number | null;
 }
 
+/** One line as the browser sent it: checked before anything in it is used. */
+interface AskedLine {
+    options?: unknown[];
+    quantity?: unknown;
+}
+
 export const MAX_VARIANTS = 100;
 export const MAX_LINES = 5;
 export const MAX_QUANTITY = 10;
@@ -101,7 +107,7 @@ export function orderLines(
     const asked = Array.isArray(items) && items.length ? items : [{}];
     if (asked.length > MAX_LINES) throw new Error(`At most ${MAX_LINES} different combinations in one order.`);
     const options = physical.options ?? [];
-    const lines: OrderLine[] = asked.map((raw: any) => {
+    const lines: OrderLine[] = asked.map((raw: AskedLine) => {
         const quantity = raw?.quantity === undefined ? 1 : Number(raw.quantity);
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) throw new Error(`Choose a quantity from 1 to ${MAX_QUANTITY}.`);
         const given = Array.isArray(raw?.options) ? raw.options : [];

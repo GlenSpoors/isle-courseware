@@ -15,7 +15,7 @@ const page = (title: string, text: string, status = 200) =>
  * day, the link lasts until it is paid or the owner withdraws it). ?done=1 is where Stripe sends the buyer back.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ parcelId: string }> }) {
-    const domain: any = await (DomainModel as any).findOne({ name: req.headers.get("domain") });
+    const domain = await DomainModel.findOne({ name: req.headers.get("domain") });
     if (!domain) return page("Not found", "This link is not for this site.", 404);
     const u = new URL(req.url);
     const parcel: any = await parcelForToken(domain._id, (await params).parcelId, u.searchParams.get("token") || "");

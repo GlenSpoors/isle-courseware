@@ -87,7 +87,7 @@ async function signOutOthers(context: any, session: any) {
 }
 
 async function tell(req: NextRequest, session: any, what: string) {
-    const domain = await (DomainModel as any).findOne({ name: req.headers.get("domain") });
+    const domain = await DomainModel.findOne({ name: req.headers.get("domain") });
     await signInChanged(domain, session.user, what, addressOf(req.headers));
 }
 

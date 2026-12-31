@@ -29,7 +29,7 @@ import MailRequestStatusModel, {
 } from "@models/MailRequestStatus";
 import { getPlans } from "../paymentplans/logic";
 import { activateMembership } from "@/app/api/payment/helpers";
-import { AdminSequence, InternalCourse } from "@courselit/orm-models";
+import { AdminSequence, InternalCourse, InternalUser } from "@courselit/orm-models";
 import { User } from "@courselit/common-models";
 import EmailDeliveryModel from "@models/EmailDelivery";
 import EmailEventModel from "@models/EmailEvent";
@@ -138,7 +138,7 @@ export async function createSubscription(
 
     try {
         const sanitizedEmail = sanitizeEmail(email);
-        let dbUser: User | null = await UserModel.findOne({
+        let dbUser: InternalUser | null = await UserModel.findOne({
             email: sanitizedEmail,
             domain: ctx.subdomain._id,
         });
@@ -687,7 +687,7 @@ export async function sendCourseOverMail(
         throw new Error("Too many requests just now. Please try again later.");
     }
 
-    let dbUser: User | null = await UserModel.findOne({
+    let dbUser: InternalUser | null = await UserModel.findOne({
         email,
         domain: ctx.subdomain._id,
     });
@@ -1087,7 +1087,7 @@ export async function getSubscribers({
     sequenceId: string;
     page?: number;
     limit?: number;
-}): Promise<User[]> {
+}): Promise<InternalUser[]> {
     checkIfAuthenticated(ctx);
 
     if (!checkPermission(ctx.user.permissions, [permissions.manageUsers])) {
@@ -1361,7 +1361,7 @@ export async function getSystemEmailTemplates({
 async function readersFilter(ctx: GQLContext, post: { audience?: string; audienceGroups?: string[] }) {
     if (post.audience === "members") return { name: "member", condition: "Is a member", value: "dummy-value" };
     if (post.audience !== "group") return null;
-    const groups: any[] = await (CommunityModel as any)
+    const groups = await CommunityModel
         .find({ domain: ctx.subdomain._id, communityId: { $in: Array.from(post.audienceGroups || []) }, deleted: false }, { communityId: 1, name: 1 })
         .lean();
     if (!groups.length) throw new Error("Choose who can read this post first: no group is ticked.");

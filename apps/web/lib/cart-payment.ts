@@ -1,3 +1,10 @@
+import { stripeId } from "@/payments-new/stripe-id";
+import type Stripe from "stripe";
+import type { Domain } from "@models/Domain";
+import type { InternalOrder } from "@models/Order";
+import type { InternalInvoice } from "@models/Invoice";
+import type { InternalCourse } from "@models/Course";
+import type { InternalMembership } from "@courselit/orm-models";
 import { countryOf, roundMoney } from "@courselit/utils";
 import { Constants } from "@courselit/common-models";
 import InvoiceModel from "@models/Invoice";
@@ -15,9 +22,10 @@ import CourseModel from "@models/Course";
  * A paid cart checkout: marks each of its invoices paid (shares of any discount, postage on the first posted item),
  * gives access, makes the orders to pack and sends one confirmation and one tax invoice. Safe to repeat.
  */
-export async function completeCartPayment(domain: any, session: any) {
-    const cartId = session.metadata.cartId;
-    const invoices: any[] = await (InvoiceModel as any)
+export async function completeCartPayment(domain: Domain, session: Stripe.Checkout.Session) {
+    const cartId = session.metadata?.cartId;
+    if (!cartId) return false;
+    const invoices = await InvoiceModel
         .find({ domain: domain._id, cartId })
         .sort({ _id: 1 });
     if (!invoices.length) return false;
@@ -29,10 +37,10 @@ export async function completeCartPayment(domain: any, session: any) {
     const listed = roundMoney(
         invoices.reduce((sum, i) => sum + (i.listAmount ?? i.amount), 0),
     );
-    const courses = new Map<string, any>();
-    const memberships = new Map<string, any>();
+    const courses = new Map<string, InternalCourse | null>();
+    const memberships = new Map<string, InternalMembership | null>();
     for (const invoice of invoices) {
-        const membership: any = await (MembershipModel as any).findOne({
+        const membership = await MembershipModel.findOne({
             domain: domain._id,
             membershipId: invoice.membershipId,
         });
@@ -40,7 +48,7 @@ export async function completeCartPayment(domain: any, session: any) {
         memberships.set(invoice.invoiceId, membership);
         courses.set(
             invoice.invoiceId,
-            await (CourseModel as any).findOne({
+            await CourseModel.findOne({
                 domain: domain._id,
                 courseId: membership.entityId,
             }),
@@ -61,7 +69,7 @@ export async function completeCartPayment(domain: any, session: any) {
                 : roundMoney(listed ? (list * goods) / listed : 0);
         given = roundMoney(given + share);
         const carries = posted && posted.invoiceId === invoice.invoiceId;
-        await (InvoiceModel as any).updateOne(
+        await InvoiceModel.updateOne(
             { _id: invoice._id, status: Constants.InvoiceStatus.PENDING },
             {
                 $set: {
@@ -84,7 +92,7 @@ export async function completeCartPayment(domain: any, session: any) {
             .filter((p) => p?.enabled),
         domain.settings?.cartPostage || "highest",
     ).world;
-    const orders: any[] = [];
+    const orders: { order: InternalOrder; course: InternalCourse | null }[] = [];
     let userId = "";
     for (const invoice of invoices) {
         const membership = memberships.get(invoice.invoiceId);
@@ -95,7 +103,7 @@ export async function completeCartPayment(domain: any, session: any) {
             membership.stripeCustomerId = customer;
             await membership.save();
         }
-        const plan: any = await (PaymentPlanModel as any).findOne({
+        const plan = await PaymentPlanModel.findOne({
             domain: domain._id,
             planId: membership.paymentPlanId,
             internal: false,
@@ -104,7 +112,7 @@ export async function completeCartPayment(domain: any, session: any) {
         if (courses.get(invoice.invoiceId)?.details?.physical?.enabled) {
             const made = await createOrder(domain._id, invoice.invoiceId, session, {
                 shippingPaid:
-                    posted.invoiceId === invoice.invoiceId ? shipping : 0,
+                    posted?.invoiceId === invoice.invoiceId ? shipping : 0,
                 underpaid: (country) =>
                     country !== countryOf(domain.settings).code && world !== null && shipping < world,
                 cartId,
@@ -120,7 +128,7 @@ export async function completeCartPayment(domain: any, session: any) {
     return true;
 }
 
-const refundedSoFar = (i: any) => (i.refundedAt ? i.amount : i.refundedTotal || 0);
+const refundedSoFar = (i: InternalInvoice) => (i.refundedAt ? i.amount : i.refundedTotal || 0);
 
 /**
  * Stripe reports money returned on a cart payment. Refunds made in Isle Courseware name the item they are for. One made in
@@ -128,13 +136,15 @@ const refundedSoFar = (i: any) => (i.refundedAt ? i.amount : i.refundedTotal || 
  * matches it, else the one with the most left.
  */
 export async function recordCartRefund(
-    domain: any,
+    domain: Domain,
     invoiceIds: string[],
-    charge: any,
-    stripe: any,
+    charge: Stripe.Charge,
+    stripe: Stripe,
 ) {
+    const paymentIntent = stripeId(charge.payment_intent);
+    if (!paymentIntent) return;
     const refunds = await stripe.refunds.list({
-        payment_intent: charge.payment_intent,
+        payment_intent: paymentIntent,
         limit: 100,
     });
     // Refunds made item by item record themselves first, so their credit notes carry the right amounts. A whole one
@@ -142,7 +152,7 @@ export async function recordCartRefund(
     for (const r of refunds.data.slice().reverse()) {
         const id = r.metadata?.invoiceId;
         if (!id || r.status === "failed" || r.status === "canceled") continue;
-        if (r.metadata.whole) await processRefund(domain._id, id);
+        if (r.metadata?.whole) await processRefund(domain._id, id);
         else
             await processPartRefund(domain._id, id, r.amount / 100, r.id);
     }
@@ -150,8 +160,8 @@ export async function recordCartRefund(
         for (const id of invoiceIds) await processRefund(domain._id, id);
         return;
     }
-    const load = (): Promise<any[]> =>
-        (InvoiceModel as any).find({
+    const load = () =>
+        InvoiceModel.find({
             domain: domain._id,
             invoiceId: { $in: invoiceIds },
         });

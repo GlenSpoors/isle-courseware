@@ -1,5 +1,5 @@
 import { countryOf, deliveryCountries } from "@courselit/utils";
-import Payment, { CartProps, InitiateProps } from "./payment";
+import Payment, { CartProps, InitiateProps, PaymentNotice } from "./payment";
 import { responses } from "../config/strings";
 import Stripe from "stripe";
 import {
@@ -9,6 +9,7 @@ import {
     UIConstants,
 } from "@courselit/common-models";
 import { getUnitAmount } from "./helpers";
+import { stripeId } from "./stripe-id";
 import { openStripeSecret } from "@courselit/common-logic";
 
 const {
@@ -16,10 +17,29 @@ const {
     currency_iso_not_set: currencyISONotSet,
 } = responses;
 
+/**
+ * Accounts set to Stripe's 2025 or later message format name the subscription under `parent`. It is copied to where the
+ * older format has it, so a renewal finds its membership whichever format the account sends.
+ */
+function fillSubscription(invoice: Stripe.Invoice) {
+    const { parent } = invoice as {
+        parent?: {
+            subscription_details?: {
+                subscription?: string | Stripe.Subscription | null;
+                metadata?: Stripe.Metadata | null;
+            } | null;
+        } | null;
+    };
+    const details = parent?.subscription_details;
+    if (!details) return;
+    invoice.subscription ??= details.subscription ?? null;
+    invoice.subscription_details ??= { metadata: details.metadata ?? null };
+}
+
 export default class StripePayment implements Payment {
     public siteinfo: SiteInfo;
     public name: string;
-    public stripe: any;
+    public stripe!: Stripe;
 
     constructor(siteinfo: SiteInfo) {
         this.siteinfo = siteinfo;
@@ -42,14 +62,22 @@ export default class StripePayment implements Payment {
         return this;
     }
 
-    async initiate({ metadata, paymentPlan, product, origin, physical, lines }: InitiateProps) {
+    /** The currency set in the site's settings (setup refuses to start without one). */
+    private currency(): string {
+        const currency = this.siteinfo.currencyISOCode;
+        if (!currency) throw new Error(currencyISONotSet);
+        return currency;
+    }
+
+    async initiate({ metadata: details, paymentPlan, product, origin, physical, lines }: InitiateProps) {
         const unit_amount = Math.round(getUnitAmount(paymentPlan) * 100);
-        const sessionPayload: any = {
+        const metadata: Stripe.MetadataParam = { ...details };
+        const sessionPayload: Stripe.Checkout.SessionCreateParams = {
             payment_method_types: ["card"],
             line_items: [
                 {
                     price_data: {
-                        currency: this.siteinfo.currencyISOCode,
+                        currency: this.currency(),
                         product_data: {
                             name: product.title,
                         },
@@ -64,7 +92,7 @@ export default class StripePayment implements Payment {
                 paymentPlan.type === Constants.PaymentPlanType.EMI
                     ? "subscription"
                     : "payment",
-            success_url: `${origin}/checkout/verify?id=${metadata.invoiceId}`,
+            success_url: `${origin}/checkout/verify?id=${details.invoiceId}`,
             cancel_url: `${origin}/checkout?type=${product.type}&id=${product.id}`,
             metadata,
             allow_promotion_codes: true,
@@ -73,7 +101,7 @@ export default class StripePayment implements Payment {
         if (lines?.length && sessionPayload.mode === "payment") {
             sessionPayload.line_items = lines.map((line) => ({
                 price_data: {
-                    currency: this.siteinfo.currencyISOCode,
+                    currency: this.currency(),
                     product_data: { name: line.detail ? `${product.title} (${line.detail})` : product.title },
                     unit_amount: Math.round(line.unitPrice * 100),
                 },
@@ -86,9 +114,12 @@ export default class StripePayment implements Payment {
             sessionPayload.subscription_data = { metadata };
         }
         if (physical && sessionPayload.mode === "payment") {
-            const currency = this.siteinfo.currencyISOCode;
+            const currency = this.currency();
             const home = countryOf(this.siteinfo);
-            const rate = (label: string, dollars: number) => ({
+            const rate = (
+            label: string,
+            dollars: number,
+        ): Stripe.Checkout.SessionCreateParams.ShippingOption => ({
                 shipping_rate_data: {
                     type: "fixed_amount",
                     fixed_amount: { amount: Math.round(dollars * 100), currency },
@@ -99,7 +130,7 @@ export default class StripePayment implements Payment {
                 allowed_countries: deliveryCountries(
                     home.code,
                     physical.shipWorld !== null,
-                ),
+                ) as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[],
             };
             sessionPayload.shipping_options = [
                 rate(physical.shipWorld === null ? `Postage (${home.name})` : `Postage within ${home.name}`, physical.shipAu),
@@ -115,16 +146,19 @@ export default class StripePayment implements Payment {
 
     /** One checkout for everything in a cart: a line for each thing and one postage charge. */
     async initiateCart({ cartId, currencyISOCode, origin, lines, postage }: CartProps) {
-        const currency = this.siteinfo.currencyISOCode;
+        const currency = this.currency();
         const home = countryOf(this.siteinfo);
-        const rate = (label: string, dollars: number) => ({
+        const rate = (
+            label: string,
+            dollars: number,
+        ): Stripe.Checkout.SessionCreateParams.ShippingOption => ({
             shipping_rate_data: {
                 type: "fixed_amount",
                 fixed_amount: { amount: Math.round(dollars * 100), currency },
                 display_name: label,
             },
         });
-        const payload: any = {
+        const payload: Stripe.Checkout.SessionCreateParams = {
             payment_method_types: ["card"],
             line_items: lines.map((line) => ({
                 price_data: {
@@ -145,7 +179,7 @@ export default class StripePayment implements Payment {
                 allowed_countries: deliveryCountries(
                     home.code,
                     postage.world !== null,
-                ),
+                ) as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[],
             };
             payload.shipping_options = [
                 rate(postage.world === null ? `Postage (${home.name})` : `Postage within ${home.name}`, postage.au),
@@ -164,7 +198,10 @@ export default class StripePayment implements Payment {
      * Stripe signs every webhook. Without this check anyone could post a fake "payment completed" message and be given a
      * product for nothing, so a missing webhook secret or a wrong signature is refused.
      */
-    async verifyWebhook(rawBody: string, headers: Headers) {
+    async verifyWebhook(
+        rawBody: string,
+        headers: Headers,
+    ): Promise<PaymentNotice> {
         const secret = openStripeSecret("stripeWebhookSecret", this.siteinfo.stripeWebhookSecret);
         const signature = headers.get("stripe-signature");
         if (!secret) {
@@ -173,7 +210,15 @@ export default class StripePayment implements Payment {
         if (!signature) {
             throw new Error("Missing Stripe signature");
         }
-        return this.stripe.webhooks.constructEvent(rawBody, signature, secret);
+        const event = this.stripe.webhooks.constructEvent(
+            rawBody,
+            signature,
+            secret,
+        );
+        if (event.type.startsWith("invoice.")) {
+            fillSubscription(event.data.object as Stripe.Invoice);
+        }
+        return event as PaymentNotice;
     }
 
     async verify(event: Stripe.Event) {
@@ -182,21 +227,21 @@ export default class StripePayment implements Payment {
         }
         if (
             event.type === "checkout.session.completed" &&
-            (event.data.object as any).payment_status === "paid"
+            event.data.object.payment_status === "paid"
         ) {
             return true;
         }
         if (
             event.type === "invoice.paid" &&
-            (event.data.object as any).billing_reason === "subscription_cycle"
+            event.data.object.billing_reason === "subscription_cycle"
         ) {
             return true;
         }
         // The charge for moving between plans (nothing to record when it came to nothing or a credit).
         if (
             event.type === "invoice.paid" &&
-            (event.data.object as any).billing_reason === "subscription_update" &&
-            (event.data.object as any).amount_paid > 0
+            event.data.object.billing_reason === "subscription_update" &&
+            event.data.object.amount_paid > 0
         ) {
             return true;
         }
@@ -204,17 +249,17 @@ export default class StripePayment implements Payment {
     }
 
     getPaymentIdentifier(event: Stripe.Event) {
-        return (event.data.object as any).id;
+        return (event.data.object as { id: string }).id;
     }
 
     getMetadata(event: Stripe.Event) {
-        let metadata;
         if (event.type === "checkout.session.completed") {
-            metadata = (event.data.object as any).metadata;
-        } else {
-            metadata = (event.data.object as any).subscription_details?.metadata;
+            return event.data.object.metadata ?? {};
         }
-        return metadata;
+        return (
+            (event.data.object as Partial<Stripe.Invoice>).subscription_details
+                ?.metadata ?? {}
+        );
     }
 
     getName() {
@@ -241,12 +286,12 @@ export default class StripePayment implements Payment {
      * next payment (Stripe starts a new period at once when monthly becomes yearly or the reverse).
      */
     async changeSubscription(subscriptionId: string, { amount, interval, chargeNow, productId, productName }: { amount: number; interval: "month" | "year"; chargeNow: boolean; productId: string; productName: string }) {
-        const subscription: any = await this.stripe.subscriptions.retrieve(subscriptionId);
+        const subscription = await this.stripe.subscriptions.retrieve(subscriptionId);
         if (!["active", "trialing"].includes(subscription.status)) throw new Error("Stripe says this subscription is not running (a payment may have failed).");
         const item = subscription.items.data[0];
         // The product Stripe made for the checkout is switched off afterwards, so each plan gets its own lasting one.
         try {
-            const found: any = await this.stripe.products.retrieve(productId);
+            const found = await this.stripe.products.retrieve(productId);
             if (!found.active) await this.stripe.products.update(productId, { active: true });
         } catch (e: any) {
             if (e?.code !== "resource_missing") throw e;
@@ -269,8 +314,11 @@ export default class StripePayment implements Payment {
         });
     }
 
-    getSubscriptionId(event: Stripe.Event): string {
-        return (event.data.object as any).subscription;
+    getSubscriptionId(event: Stripe.Event) {
+        return stripeId(
+            (event.data.object as Pick<Stripe.Invoice, "subscription">)
+                .subscription,
+        );
     }
 
     async validateSubscription(subscriptionId: string) {
@@ -285,7 +333,9 @@ export default class StripePayment implements Payment {
     }
 
     private getRecurring(paymentPlan: PaymentPlan) {
-        let recurring: any = undefined;
+        let recurring:
+            | Stripe.Checkout.SessionCreateParams.LineItem.PriceData.Recurring
+            | undefined = undefined;
 
         switch (paymentPlan.type) {
             case Constants.PaymentPlanType.SUBSCRIPTION:

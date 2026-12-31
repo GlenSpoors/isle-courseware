@@ -1,6 +1,14 @@
 import { Constants, Invoice } from "@courselit/common-models";
 import { generateUniqueId } from "@courselit/utils";
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
+
+/** One combination of a physical item that was bought: "XL, red", twice, at this price each. */
+export interface InvoiceItem {
+    answers: string[];
+    chosen: { label: string; value: string }[];
+    quantity: number;
+    unitPrice: number;
+}
 
 export interface InternalInvoice extends Invoice {
     domain: mongoose.Types.ObjectId;
@@ -17,7 +25,7 @@ export interface InternalInvoice extends Invoice {
     shippingAmount?: number;
     // What the buyer chose at checkout (dedication, signed, size…), copied onto the order when it is paid.
     customOptions?: { label: string; value: string }[];
-    items?: { answers: string[]; chosen: { label: string; value: string }[]; quantity: number; unitPrice: number }[];
+    items?: InvoiceItem[];
     planChange?: boolean;
     // Bought together in one cart payment; listAmount is the price before any discount or postage.
     cartId?: string;
@@ -81,5 +89,8 @@ const InvoiceSchema = new mongoose.Schema<InternalInvoice>(
     },
 );
 
-export default mongoose.models.Invoice ||
-    mongoose.model("Invoice", InvoiceSchema);
+const InvoiceModel =
+    (mongoose.models.Invoice as Model<InternalInvoice> | undefined) ||
+    mongoose.model<InternalInvoice>("Invoice", InvoiceSchema);
+
+export default InvoiceModel;

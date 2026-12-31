@@ -15,7 +15,7 @@ export default interface User {
     subscribedToUpdates: boolean;
     lead: (typeof Constants.leads)[number];
     tags?: string[];
-    avatar: Media;
+    avatar?: Media;
     content?: {
         entityType: (typeof Constants.MembershipEntityType)[keyof typeof Constants.MembershipEntityType];
         entity: {

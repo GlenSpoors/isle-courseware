@@ -352,13 +352,13 @@ export const renameTheme = async (themeId: string, name: string, ctx: GQLContext
 
 /** Where a theme is used: the site, brands, products. */
 async function usesOf(themeId: string, ctx: GQLContext) {
-    const domain: any = await DomainModel.findById(ctx.subdomain._id).lean();
+    const domain = await DomainModel.findById(ctx.subdomain._id).lean();
     const uses: string[] = [];
     if (domain?.themeId === themeId) uses.push("the whole site");
     for (const [brand, id] of Object.entries(domain?.brandThemes ?? {})) {
         if (id === themeId) uses.push(`the brand ${brand}`);
     }
-    const products: any[] = await (CourseModel as any)
+    const products = await CourseModel
         .find({ domain: ctx.subdomain._id, themeId }, { title: 1 })
         .lean();
     for (const product of products) uses.push(`the product ${product.title}`);
@@ -379,7 +379,7 @@ export const deleteTheme = async (themeId: string, ctx: GQLContext) => {
 
 export const getBrandThemes = async (ctx: GQLContext) => {
     mustManageSite(ctx);
-    const domain: any = await DomainModel.findById(ctx.subdomain._id).lean();
+    const domain = await DomainModel.findById(ctx.subdomain._id).lean();
     return { siteThemeId: domain?.themeId || "classic", brandThemes: domain?.brandThemes ?? {} };
 };
 
@@ -416,7 +416,7 @@ export const addPresetThemes = async (ids: string[] | undefined, ctx: GQLContext
     const wanted = THEME_PRESETS.filter((p) => !ids?.length || ids.includes(p.id));
     const created: string[] = [];
     const brandThemes: Record<string, string> = {};
-    const domain: any = await DomainModel.findById(ctx.subdomain._id).lean();
+    const domain = await DomainModel.findById(ctx.subdomain._id).lean();
     const current: Record<string, string> = { ...(domain?.brandThemes ?? {}) };
     for (const preset of wanted) {
         let theme: any = await UserThemeModel.findOne({ domain: ctx.subdomain._id, name: preset.name }).lean();
@@ -442,11 +442,11 @@ export const addPresetThemes = async (ids: string[] | undefined, ctx: GQLContext
  * Public: it carries only colours and fonts.
  */
 export const getProductTheme = async (courseId: string, ctx: GQLContext) => {
-    const course: any = await (CourseModel as any)
+    const course = await CourseModel
         .findOne({ domain: ctx.subdomain._id, courseId }, { themeId: 1, brand: 1 })
         .lean();
     if (!course) throw new Error(responses.item_not_found);
-    const domain: any = await DomainModel.findById(ctx.subdomain._id).lean();
+    const domain = await DomainModel.findById(ctx.subdomain._id).lean();
     const siteId = domain?.themeId || "classic";
     const wanted = course.themeId || (course.brand && domain?.brandThemes?.[course.brand]) || siteId;
 
@@ -455,7 +455,7 @@ export const getProductTheme = async (courseId: string, ctx: GQLContext) => {
 
 /** The theme for a brand's own listing page (brand's theme, else the site's). Public. */
 export const getBrandTheme = async (brand: string, ctx: GQLContext) => {
-    const domain: any = await DomainModel.findById(ctx.subdomain._id).lean();
+    const domain = await DomainModel.findById(ctx.subdomain._id).lean();
     const siteId = domain?.themeId || "classic";
     const wanted = domain?.brandThemes?.[String(brand).trim()] || siteId;
     return resolveTheme([wanted, siteId, "classic"], ctx);

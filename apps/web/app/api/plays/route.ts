@@ -6,7 +6,7 @@ import { visitorAddress } from "@/lib/throttle";
 import { countPlay, playsOf } from "@/lib/track-plays";
 
 async function who(req: NextRequest) {
-    const domain: any = await DomainModel.findOne<Domain>({ name: req.headers.get("domain") });
+    const domain = await DomainModel.findOne<Domain>({ name: req.headers.get("domain") });
     if (!domain) return { domain: null, user: null };
     const session = await auth.api.getSession({ headers: req.headers });
     const user: any = session?.user?.email

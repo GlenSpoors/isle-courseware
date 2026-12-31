@@ -27,7 +27,7 @@ export async function GET(
 ) {
     try {
         const { lessonId } = await params;
-        const domain: any = await DomainModel.findOne<Domain>({
+        const domain = await DomainModel.findOne<Domain>({
             name: req.headers.get("domain"),
         });
         if (!domain) return refuse("Domain not found", 404);
@@ -75,7 +75,7 @@ export async function GET(
         }
         const kind = copyKind(media);
         if (!kind) return refuse("Not found", 404);
-        const course: any = await CourseModel.findOne({
+        const course = await CourseModel.findOne({
             domain: domain._id,
             courseId: lesson.courseId,
         });

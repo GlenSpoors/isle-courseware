@@ -1,8 +1,44 @@
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 import { generateUniqueId } from "@courselit/utils";
+import type { InvoiceItem } from "./Invoice";
+
+/** Where a parcel goes, as Stripe collected it. */
+export interface ShippingAddress {
+    name: string;
+    line1: string;
+    line2: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    country: string;
+}
+
+export interface InternalOrder {
+    domain: mongoose.Types.ObjectId;
+    orderId: string;
+    invoiceId: string;
+    courseId: string;
+    userId: string;
+    status: "to-pack" | "packed" | "sent" | "cancelled";
+    shipTo?: ShippingAddress;
+    shippingPaid: number;
+    checkShipping: boolean;
+    printStatus: "" | "sent" | "printed" | "posted";
+    customOptions?: { label: string; value: string }[];
+    quantity: number;
+    items?: InvoiceItem[];
+    cartId?: string;
+    parcelId?: string;
+    carrier?: string;
+    trackingNumber?: string;
+    notes?: string;
+    sentAt?: Date;
+    createdAt: Date;
+    updatedAt: Date;
+}
 
 /** A paid order for a physical item: who to send it to, and where it is up to. */
-const OrderSchema = new mongoose.Schema(
+const OrderSchema = new mongoose.Schema<InternalOrder>(
     {
         domain: { type: mongoose.Schema.Types.ObjectId, required: true },
         orderId: { type: String, required: true, unique: true, default: generateUniqueId },
@@ -34,4 +70,8 @@ const OrderSchema = new mongoose.Schema(
     { timestamps: true },
 );
 
-export default mongoose.models.Order || mongoose.model("Order", OrderSchema);
+const OrderModel =
+    (mongoose.models.Order as Model<InternalOrder> | undefined) ||
+    mongoose.model<InternalOrder>("Order", OrderSchema);
+
+export default OrderModel;

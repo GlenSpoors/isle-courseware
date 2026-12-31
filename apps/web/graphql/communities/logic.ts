@@ -224,35 +224,38 @@ export async function getCommunities({
         query.enabled = true;
     }
 
-    const communities = await (CommunityModel as any).paginatedFind(query, {
+    const communities = await CommunityModel.paginatedFind(query, {
         page,
         limit,
     });
 
-    return communities.map(async (community) => ({
-        name: community.name,
-        communityId: community.communityId,
-        banner: community.banner,
-        enabled: community.enabled,
-        categories: community.categories,
-        autoAcceptMembers: community.autoAcceptMembers,
-        description: community.description,
-        pageId: community.pageId,
-        products: community.products,
-        joiningReasonText: community.joiningReasonText,
-        paymentPlans: await getPlans({
-            entityId: community.communityId,
-            entityType: Constants.MembershipEntityType.COMMUNITY,
-            ctx,
-        }),
-        defaultPaymentPlan: community.defaultPaymentPlan,
-        featuredImage: community.featuredImage,
-        membersCount: await getMembersCount({
-            ctx,
+    return Promise.all(
+        communities.map(async (community) => ({
+            name: community.name,
+            slug: community.slug,
             communityId: community.communityId,
-            status: Constants.MembershipStatus.ACTIVE,
-        }),
-    }));
+            banner: community.banner,
+            enabled: community.enabled,
+            categories: community.categories,
+            autoAcceptMembers: community.autoAcceptMembers,
+            description: community.description,
+            pageId: community.pageId,
+            products: community.products,
+            joiningReasonText: community.joiningReasonText,
+            paymentPlans: await getPlans({
+                entityId: community.communityId,
+                entityType: Constants.MembershipEntityType.COMMUNITY,
+                ctx,
+            }),
+            defaultPaymentPlan: community.defaultPaymentPlan,
+            featuredImage: community.featuredImage,
+            membersCount: await getMembersCount({
+                ctx,
+                communityId: community.communityId,
+                status: Constants.MembershipStatus.ACTIVE,
+            }),
+        })),
+    );
 }
 
 export async function getCommunitiesCount({
@@ -278,7 +281,7 @@ export async function getCommunitiesCount({
         query.enabled = true;
     }
 
-    const count = await (CommunityModel as any).countDocuments(query);
+    const count = await CommunityModel.countDocuments(query);
 
     return count;
 }
@@ -534,7 +537,7 @@ export async function joinCommunity({
     id: string;
     joiningReason: string;
     ctx: GQLContext;
-}): Promise<boolean> {
+}): Promise<InternalMembership> {
     checkIfAuthenticated(ctx);
 
     if (!ctx.user.name) {
@@ -1190,7 +1193,7 @@ export async function getMember({
 }: {
     ctx: GQLContext;
     communityId: string;
-}): Promise<string> {
+}): Promise<InternalMembership | null> {
     checkIfAuthenticated(ctx);
 
     const community = await CommunityModel.findOne<InternalCommunity>(
@@ -1265,7 +1268,7 @@ export async function getMembers({
         query.status = status;
     }
 
-    const members: Membership[] = await (MembershipModel as any).paginatedFind(
+    const members: Membership[] = await MembershipModel.paginatedFind(
         query,
         {
             page,
@@ -1329,7 +1332,7 @@ export async function getMembersCount({
         query.status = status;
     }
 
-    const count = await (MembershipModel as any).countDocuments(query);
+    const count = await MembershipModel.countDocuments(query);
 
     return count;
 }

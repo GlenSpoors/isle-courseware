@@ -1,3 +1,8 @@
+import type { HydratedDocument } from "mongoose";
+import type { InternalMembership } from "@courselit/orm-models";
+import type { Domain } from "@models/Domain";
+import type { InternalInvoice } from "@models/Invoice";
+import type { InternalOrder } from "@models/Order";
 import mongoose from "mongoose";
 import DomainModel from "@models/Domain";
 import InvoiceModel from "@models/Invoice";
@@ -27,10 +32,10 @@ import { formatAbn } from "@/lib/tax-invoice";
  * True when refunding this payment should not end the person's access: it was the extra charge for moving between plans, or
  * they bought the same physical item more than once and another purchase is still paid for.
  */
-async function keepsAccess(domainId: mongoose.Types.ObjectId, invoice: any) {
+async function keepsAccess(domainId: mongoose.Types.ObjectId, invoice: HydratedDocument<InternalInvoice>) {
     if (invoice.planChange || invoice.postageOnly) return true;
     if (!invoice.items?.length) return false;
-    return !!(await (InvoiceModel as any).exists({ domain: domainId, membershipId: invoice.membershipId, status: "paid", refundedAt: { $exists: false }, _id: { $ne: invoice._id } }));
+    return !!(await InvoiceModel.exists({ domain: domainId, membershipId: invoice.membershipId, status: "paid", refundedAt: { $exists: false }, _id: { $ne: invoice._id } }));
 }
 
 /**
@@ -38,20 +43,20 @@ async function keepsAccess(domainId: mongoose.Types.ObjectId, invoice: any) {
  * happened to access and to a physical order. Never stops the refund or the buyer's credit note.
  */
 async function tellOwner(
-    domain: any,
-    membership: any,
-    r: { number: string; amount: number; whole: boolean; currency: string; reason?: string; order: any; keeps?: boolean },
+    domain: Domain,
+    membership: InternalMembership | null,
+    r: { number: string; amount: number; whole: boolean; currency: string; reason?: string; order: Pick<InternalOrder, "status"> | null; keeps?: boolean },
 ) {
     try {
         const to = domain.settings?.businessEmail || domain.email;
         if (!to) return;
-        const user: any = membership ? await (UserModel as any).findOne({ domain: domain._id, userId: membership.userId }) : null;
+        const user = membership ? await UserModel.findOne({ domain: domain._id, userId: membership.userId }) : null;
         let item = "a purchase";
         if (membership?.entityType === "course") {
-            const c: any = await (CourseModel as any).findOne({ domain: domain._id, courseId: membership.entityId });
+            const c = await CourseModel.findOne({ domain: domain._id, courseId: membership.entityId });
             item = c?.title || item;
         } else if (membership?.entityType === "community") {
-            const c: any = await (CommunityModel as any).findOne({ domain: domain._id, communityId: membership.entityId });
+            const c = await CommunityModel.findOne({ domain: domain._id, communityId: membership.entityId });
             item = c?.name || item;
         }
         const lines = [
@@ -89,19 +94,20 @@ export async function processRefund(
     invoiceId: string,
 ): Promise<boolean> {
     try {
-        const invoice: any = await (InvoiceModel as any).findOne({ domain: domainId, invoiceId });
+        const invoice = await InvoiceModel.findOne({ domain: domainId, invoiceId });
         if (!invoice || invoice.status !== "paid") return false;
-        const claimed = await (InvoiceModel as any).updateOne(
+        const claimed = await InvoiceModel.updateOne(
             { _id: invoice._id, refundedAt: { $exists: false } },
             { $set: { refundedAt: new Date() } },
         );
         if (!claimed.modifiedCount) return false;
 
-        const domain: any = await (DomainModel as any).findOneAndUpdate(
+        const domain = await DomainModel.findOneAndUpdate(
             { _id: domainId },
             { $inc: { creditNoteCounter: 1 } },
             { returnDocument: "after" },
         );
+        if (!domain) throw new Error("The site was not found");
         const number = `CN-${String(domain.creditNoteCounter).padStart(6, "0")}`;
         const settings = domain.settings || {};
         const tax = taxOf(settings);
@@ -109,7 +115,7 @@ export async function processRefund(
         // After part refunds only the rest is refunded now (and its share of the tax).
         const remaining = roundMoney(invoice.amount - (invoice.refundedTotal || 0));
         const gst = tax && invoice.gstAmount ? roundMoney(invoice.gstAmount * (remaining / invoice.amount)) : 0;
-        await (InvoiceModel as any).updateOne(
+        await InvoiceModel.updateOne(
             { _id: invoice._id },
             {
                 $set: { refundNumber: number, refundAmount: invoice.amount, refundedTotal: invoice.amount },
@@ -121,10 +127,10 @@ export async function processRefund(
         );
 
         // A physical order that has not gone out is cancelled (the owner puts the stock back if wanted).
-        const order: any = await (OrderModel as any).findOne({ domain: domainId, invoiceId });
+        const order = await OrderModel.findOne({ domain: domainId, invoiceId });
         const orderBefore = order ? { status: order.status } : null;
-        await (OrderModel as any).updateOne({ domain: domainId, invoiceId, status: { $ne: "sent" } }, { $set: { status: "cancelled" } });
-        const membership: any = await (MembershipModel as any).findOne({ domain: domainId, membershipId: invoice.membershipId });
+        await OrderModel.updateOne({ domain: domainId, invoiceId, status: { $ne: "sent" } }, { $set: { status: "cancelled" } });
+        const membership = await MembershipModel.findOne({ domain: domainId, membershipId: invoice.membershipId });
         const keeps = await keepsAccess(domainId, invoice);
         if (membership && !keeps) {
             // The purchase is undone: access ends (the record is kept).
@@ -133,17 +139,17 @@ export async function processRefund(
             await endIncludedAccess(domainId, membership);
         }
         await tellOwner(domain, membership, { currency: invoice.currencyISOCode, number, amount: remaining, whole: true, order: orderBefore, keeps });
-        const user: any = membership
-            ? await (UserModel as any).findOne({ domain: domainId, userId: membership.userId })
+        const user = membership
+            ? await UserModel.findOne({ domain: domainId, userId: membership.userId })
             : null;
-        if (!user?.email) return true;
+        if (!membership || !user?.email) return true;
 
         let item = "Purchase";
         if (membership.entityType === "course") {
-            const c: any = await (CourseModel as any).findOne({ domain: domainId, courseId: membership.entityId });
+            const c = await CourseModel.findOne({ domain: domainId, courseId: membership.entityId });
             item = c?.title || item;
         } else if (membership.entityType === "community") {
-            const c: any = await (CommunityModel as any).findOne({ domain: domainId, communityId: membership.entityId });
+            const c = await CommunityModel.findOne({ domain: domainId, communityId: membership.entityId });
             item = c?.name || item;
         }
         const seller = settings.businessName || settings.title || "";
@@ -189,13 +195,14 @@ export async function processPartRefund(
 ): Promise<boolean> {
     try {
         const amount = roundMoney(Number(amountIn));
-        const invoice: any = await (InvoiceModel as any).findOne({ domain: domainId, invoiceId });
+        const invoice = await InvoiceModel.findOne({ domain: domainId, invoiceId });
         if (!invoice || invoice.status !== "paid" || invoice.refundedAt || !(amount > 0)) return false;
-        const domain: any = await (DomainModel as any).findOneAndUpdate({ _id: domainId }, { $inc: { creditNoteCounter: 1 } }, { returnDocument: "after" });
+        const domain = await DomainModel.findOneAndUpdate({ _id: domainId }, { $inc: { creditNoteCounter: 1 } }, { returnDocument: "after" });
+        if (!domain) throw new Error("The site was not found");
         const number = `CN-${String(domain.creditNoteCounter).padStart(6, "0")}`;
         const entry = { refundId, amount, number, reason: (reason || "").slice(0, 200), at: new Date() };
         // Once per refund id, and never more than was paid.
-        const claimed = await (InvoiceModel as any).updateOne(
+        const claimed = await InvoiceModel.updateOne(
             {
                 _id: invoice._id,
                 refundedAt: { $exists: false },
@@ -206,21 +213,22 @@ export async function processPartRefund(
         );
         if (!claimed.modifiedCount) {
             // the number was taken for nothing: give it back so credit notes have no gaps
-            await (DomainModel as any).updateOne({ _id: domainId, creditNoteCounter: domain.creditNoteCounter }, { $inc: { creditNoteCounter: -1 } });
+            await DomainModel.updateOne({ _id: domainId, creditNoteCounter: domain.creditNoteCounter }, { $inc: { creditNoteCounter: -1 } });
             return false;
         }
-        const fresh: any = await (InvoiceModel as any).findOne({ _id: invoice._id });
+        const fresh = await InvoiceModel.findOne({ _id: invoice._id });
+        const refunded = fresh?.refundedTotal ?? amount;
         const settings = domain.settings || {};
         const tax = taxOf(settings);
         const money = (n: number) => formatMoney(n, invoice.currencyISOCode);
         const gst = invoice.gstAmount ? taxIncluded(amount, tax) : 0;
-        const whole = fresh.refundedTotal >= invoice.amount - 0.005;
-        const membership: any = await (MembershipModel as any).findOne({ domain: domainId, membershipId: invoice.membershipId });
-        const order: any = whole ? await (OrderModel as any).findOne({ domain: domainId, invoiceId }) : null;
+        const whole = refunded >= invoice.amount - 0.005;
+        const membership = await MembershipModel.findOne({ domain: domainId, membershipId: invoice.membershipId });
+        const order = whole ? await OrderModel.findOne({ domain: domainId, invoiceId }) : null;
         const orderBefore = order ? { status: order.status } : null;
         if (whole) {
-            await (InvoiceModel as any).updateOne({ _id: invoice._id }, { $set: { refundedAt: new Date(), refundNumber: number, refundAmount: invoice.amount } });
-            await (OrderModel as any).updateOne({ domain: domainId, invoiceId, status: { $ne: "sent" } }, { $set: { status: "cancelled" } });
+            await InvoiceModel.updateOne({ _id: invoice._id }, { $set: { refundedAt: new Date(), refundNumber: number, refundAmount: invoice.amount } });
+            await OrderModel.updateOne({ domain: domainId, invoiceId, status: { $ne: "sent" } }, { $set: { status: "cancelled" } });
             if (membership && !(await keepsAccess(domainId, invoice))) {
                 membership.status = "expired";
                 await membership.save();
@@ -229,21 +237,21 @@ export async function processPartRefund(
         }
         const keeps = whole ? await keepsAccess(domainId, invoice) : false;
         await tellOwner(domain, membership, { currency: invoice.currencyISOCode, number, amount, whole, reason: entry.reason, order: orderBefore, keeps });
-        const user: any = membership ? await (UserModel as any).findOne({ domain: domainId, userId: membership.userId }) : null;
-        if (!user?.email) return true;
+        const user = membership ? await UserModel.findOne({ domain: domainId, userId: membership.userId }) : null;
+        if (!membership || !user?.email) return true;
         let item = "Purchase";
         if (membership?.entityType === "course") {
-            const c: any = await (CourseModel as any).findOne({ domain: domainId, courseId: membership.entityId });
+            const c = await CourseModel.findOne({ domain: domainId, courseId: membership.entityId });
             item = c?.title || item;
         } else if (membership?.entityType === "community") {
-            const c: any = await (CommunityModel as any).findOne({ domain: domainId, communityId: membership.entityId });
+            const c = await CommunityModel.findOne({ domain: domainId, communityId: membership.entityId });
             item = c?.name || item;
         }
         const seller = settings.businessName || settings.title || "";
         const date = new Date().toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: businessTimeZone() });
         const row = (l: string, v: string, bold = false) =>
             `<tr><td style="padding:6px 0;${bold ? "font-weight:bold;" : ""}">${l}</td><td style="padding:6px 0;text-align:right;${bold ? "font-weight:bold;" : ""}">${v}</td></tr>`;
-        const left = roundMoney(invoice.amount - fresh.refundedTotal);
+        const left = roundMoney(invoice.amount - refunded);
         const bodyHtml = `<h2 style="margin:0 0 4px">${tax ? tax.creditNote : "Part refund"} ${number}</h2>
 <p style="margin:0 0 14px;color:#6c645a">${escapeHtml(date)}${invoice.number && invoice.number !== "issuing" ? `. Part refund of ${tax ? tax.invoice.replace(/^Tax/, "tax") : "receipt"} ${escapeHtml(invoice.number)}` : ""}</p>
 <p style="margin:0 0 14px"><strong>${escapeHtml(seller)}</strong>${settings.businessAbn ? `<br>${countryOf(settings).businessNumber} ${escapeHtml(formatAbn(settings.businessAbn))}` : ""}</p>

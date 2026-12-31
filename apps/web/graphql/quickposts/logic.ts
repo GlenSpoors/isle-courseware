@@ -53,7 +53,7 @@ export async function createQuickPost(text: string, media: any[] | undefined, ct
 
 async function present(posts: any[], ctx: GQLContext) {
     const ids = Array.from(new Set(posts.map((p) => p.userId)));
-    const users: any[] = await UserModel.find(
+    const users = await UserModel.find(
         { domain: ctx.subdomain._id, userId: { $in: ids } },
         { userId: 1, name: 1, avatar: 1, _id: 0 },
     ).lean();
@@ -107,7 +107,7 @@ export async function deleteQuickPost(postId: string, ctx: GQLContext) {
 export async function getFeedBlogs(limit: number | undefined, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
     const size = Math.min(Math.max(limit || 20, 1), 50);
-    const blogs: any[] = await CourseModel.find({
+    const blogs = await CourseModel.find({
         domain: ctx.subdomain._id,
         type: "blog",
         published: true,

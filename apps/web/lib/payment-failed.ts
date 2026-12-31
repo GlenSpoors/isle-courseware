@@ -1,3 +1,6 @@
+import { stripeId } from "@/payments-new/stripe-id";
+import type Stripe from "stripe";
+import type { Domain } from "@models/Domain";
 import MembershipModel from "@models/Membership";
 import UserModel from "@models/User";
 import CourseModel from "@models/Course";
@@ -20,27 +23,27 @@ import { error } from "@/services/logger";
  * Stripe gives up and ends the subscription (`customer.subscription.deleted`). One email per failed attempt, once even if the
  * event is repeated. Returns true if a notice was sent.
  */
-export async function notifyPaymentFailed(domain: any, invoice: any, origin: string): Promise<boolean> {
+export async function notifyPaymentFailed(domain: Domain, invoice: Stripe.Invoice, origin: string): Promise<boolean> {
     try {
-        const subscriptionId: string | undefined = invoice?.subscription;
+        const subscriptionId = stripeId(invoice?.subscription);
         if (!subscriptionId) return false;
-        const membership: any = await (MembershipModel as any).findOne({ domain: domain._id, subscriptionId });
+        const membership = await MembershipModel.findOne({ domain: domain._id, subscriptionId });
         if (!membership) return false;
         const attempt = Number(invoice.attempt_count) || 1;
         const key = `${invoice.id}:${attempt}`;
-        const claimed = await (MembershipModel as any).updateOne(
+        const claimed = await MembershipModel.updateOne(
             { _id: membership._id, paymentFailedNotices: { $ne: key } },
             { $push: { paymentFailedNotices: key } },
         );
         if (!claimed.modifiedCount) return false;
 
-        const user: any = await (UserModel as any).findOne({ domain: domain._id, userId: membership.userId });
+        const user = await UserModel.findOne({ domain: domain._id, userId: membership.userId });
         let item = "your subscription";
         if (membership.entityType === "community") {
-            const c: any = await (CommunityModel as any).findOne({ domain: domain._id, communityId: membership.entityId });
+            const c = await CommunityModel.findOne({ domain: domain._id, communityId: membership.entityId });
             item = c?.name || item;
         } else {
-            const c: any = await (CourseModel as any).findOne({ domain: domain._id, courseId: membership.entityId });
+            const c = await CourseModel.findOne({ domain: domain._id, courseId: membership.entityId });
             item = c?.title || item;
         }
         const settings = domain.settings || {};

@@ -14,7 +14,7 @@ async function tokenFor(ctx: GQLContext, reset = false): Promise<string> {
     const user: any = ctx.user;
     if (user.calendarToken && !reset) return user.calendarToken;
     const token = randomBytes(24).toString("base64url");
-    await (UserModel as any).updateOne(
+    await UserModel.updateOne(
         { domain: ctx.subdomain._id, userId: user.userId },
         { $set: { calendarToken: token } },
     );

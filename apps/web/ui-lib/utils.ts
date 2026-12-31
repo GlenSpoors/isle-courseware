@@ -255,8 +255,11 @@ export const getFullSiteSetup = cache(
     },
 );
 
-export const isEnrolled = (courseId: string, profile: Profile) =>
-    profile.purchases.some((purchase: any) => purchase.courseId === courseId);
+export const isEnrolled = (
+    courseId: string,
+    profile: Pick<Profile, "purchases">,
+) =>
+    profile.purchases.some((purchase) => purchase.courseId === courseId);
 
 export const isLessonCompleted = ({
     courseId,

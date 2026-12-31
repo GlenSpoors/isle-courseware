@@ -26,7 +26,7 @@ export async function GET(
     if (!domain) {
         return new Response("Not found", { status: 404 });
     }
-    const user: any = await UserModel.findOne({
+    const user = await UserModel.findOne({
         domain: domain._id,
         calendarToken: token,
         active: true,

@@ -18,7 +18,7 @@ export async function offerPersonalCopy(ctx: any, lesson: any) {
     const file = String(lesson.type) === "unit" ? null : copyKind(lesson.media);
     if (!file && !lesson.content && !lesson.transcript) return;
     if (!(await getProtection(ctx.subdomain._id)).markCopies) return;
-    const course: any = await (CourseModel as any)
+    const course = await CourseModel
         .findOne({ domain: ctx.subdomain._id, courseId: lesson.courseId })
         .select("courseId title creatorId")
         .lean();

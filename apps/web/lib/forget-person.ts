@@ -28,17 +28,17 @@ export const GONE = "Someone who has left";
 export async function keepInvoices(domain: mongoose.Types.ObjectId, membership: { membershipId: string; userId: string; entityId: string; entityType: string }) {
     const { membershipId } = membership;
     const one = (model: any, by: object) => model.findOne({ domain, ...by }).lean();
-    if (await (InvoiceModel as any).exists({ domain, membershipId, status: "paid" })) {
+    if (await InvoiceModel.exists({ domain, membershipId, status: "paid" })) {
         const [user, thing] = await Promise.all([
             one(UserModel, { userId: membership.userId }),
             membership.entityType === "community" ? one(CommunityModel, { communityId: membership.entityId }) : one(CourseModel, { courseId: membership.entityId }),
         ]);
-        await (InvoiceModel as any).updateMany(
+        await InvoiceModel.updateMany(
             { domain, membershipId, status: "paid", buyer: { $exists: false } },
             { $set: { buyer: { name: user?.name || "", email: user?.email || "" }, itemName: thing?.title || thing?.name || "" } },
         );
     }
-    await (InvoiceModel as any).deleteMany({ domain, membershipId, status: { $ne: "paid" } });
+    await InvoiceModel.deleteMany({ domain, membershipId, status: { $ne: "paid" } });
 }
 
 /**
@@ -76,8 +76,8 @@ export async function forgetPerson(user: any, domain: mongoose.Types.ObjectId, h
         SubmissionModel.updateMany({ domain, "feedback.authorId": user.userId }, { $set: { "feedback.$[f].authorName": GONE } }, { arrayFilters: [{ "f.authorId": user.userId }] }),
         (ReportModel as any).updateMany({ domain, by: user.userId }, { $set: { by: "deleted", byName: GONE, byEmail: "" } }),
         // An order still to be sent keeps its address until it is sent.
-        (OrderModel as any).updateMany({ ...who, status: { $in: ["sent", "cancelled"] } }, { $unset: { shipTo: 1 } }),
-        (ParcelModel as any).updateMany(who, { $unset: { message: 1 } }),
+        OrderModel.updateMany({ ...who, status: { $in: ["sent", "cancelled"] } }, { $unset: { shipTo: 1 } }),
+        ParcelModel.updateMany(who, { $unset: { message: 1 } }),
         LeavingModel.updateMany(who, { $set: { userId: "", name: "", email: "", note: "", status: "done", decidedAt: new Date() } }),
     ]);
     await endSignIns(user._id, true);

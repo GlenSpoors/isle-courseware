@@ -10,11 +10,11 @@ import PaymentPlanModel from "@models/PaymentPlan";
  * spelling each (the first met), whatever the case.
  */
 export async function siteBrands(domain: mongoose.Types.ObjectId): Promise<string[]> {
-    const site: any = await (DomainModel as any).findById(domain, { brandThemes: 1 }).lean();
-    const allPlans: any[] = await (PaymentPlanModel as any).find({ domain, archived: false }, { brands: 1, includes: 1 }).lean();
-    const communities: any[] = await (CommunityModel as any).find({ domain, deleted: { $ne: true } }, { includes: 1 }).lean();
+    const site = await DomainModel.findById(domain, { brandThemes: 1 }).lean();
+    const allPlans = await PaymentPlanModel.find({ domain, archived: false }, { brands: 1, includes: 1 }).lean();
+    const communities = await CommunityModel.find({ domain, deleted: { $ne: true } }, { includes: 1 }).lean();
     const named = [
-        ...(await (CourseModel as any).distinct("brand", { domain })),
+        ...(await CourseModel.distinct("brand", { domain })),
         ...Object.keys(site?.brandThemes ?? {}),
         ...allPlans.flatMap((p) => [...(p.brands ?? []), ...(p.includes?.brands ?? [])]),
         ...communities.flatMap((c: any) => c.includes?.brands ?? []),

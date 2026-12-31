@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         }
 
         // A physical item: sold out items cannot be bought.
-        const physical = (entity as any)?.details?.physical?.enabled ? (entity as any).details.physical : null;
+        const physical = "details" in entity && entity.details?.physical?.enabled ? entity.details.physical : null;
         // Proof approval: an item whose proof is being tracked goes on sale only when it is live.
         if (physical && !onSale(physical)) {
             return Response.json(
@@ -297,7 +297,7 @@ export async function POST(req: NextRequest) {
         if (!again) {
             membership.subscriptionId = undefined;
             membership.subscriptionMethod = undefined;
-            await (membership as any).save();
+            await membership.save();
         }
 
         return Response.json({
@@ -323,7 +323,7 @@ export async function getDomain(domainName: string | null) {
     return await DomainModel.findOne<Domain>({ name: domainName });
 }
 
-export async function getUser(session: any, domainId: mongoose.Types.ObjectId) {
+export async function getUser(session: { user: { email: string } } | null, domainId: mongoose.Types.ObjectId) {
     if (!session) return null;
     return await User.findOne({
         email: session.user!.email,

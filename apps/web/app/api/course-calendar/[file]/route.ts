@@ -21,7 +21,7 @@ export async function GET(
     if (!domain || !courseId) {
         return new Response("Not found", { status: 404 });
     }
-    const course: any = await (CourseModel as any)
+    const course = await CourseModel
         .findOne({ domain: domain._id, courseId })
         .lean();
     if (

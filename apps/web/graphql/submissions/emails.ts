@@ -1,3 +1,6 @@
+import type { InternalCourse } from "@/models/Course";
+import type { Lesson } from "@/models/Lesson";
+import type { Submission } from "@/models/Submission";
 import GQLContext from "@/models/GQLContext";
 import UserModel from "@/models/User";
 import { addMailJob } from "@/services/queue";
@@ -8,6 +11,9 @@ import {
     getEmailFrom,
 } from "@courselit/utils";
 import { error } from "@/services/logger";
+
+type EmailCourse = Pick<InternalCourse, "courseId" | "creatorId" | "mentors" | "slug" | "title">;
+type EmailLesson = Pick<Lesson, "lessonId" | "parentLessonId" | "title">;
 
 const excerpt = (value: string, max = 400) => {
     const text = (value ?? "").trim();
@@ -37,7 +43,7 @@ const fromOf = (ctx: GQLContext) =>
     });
 
 /** The page a person opens to see the activity: its session if it is a part, else itself. */
-function activityLink(ctx: GQLContext, course: any, lesson: any) {
+function activityLink(ctx: GQLContext, course: EmailCourse, lesson: EmailLesson) {
     const target = lesson.parentLessonId || lesson.lessonId;
     return `${ctx.address}/course/${course.slug}/${course.courseId}/${target}`;
 }
@@ -56,18 +62,18 @@ export async function emailMentorsOfSubmission({
     resubmitted,
 }: {
     ctx: GQLContext;
-    course: any;
-    lesson: any;
+    course: EmailCourse;
+    lesson: EmailLesson;
     studentName: string;
     text: string;
     fileCount: number;
     resubmitted: boolean;
 }) {
     try {
-        const ids: string[] = (course.mentors ?? []).length
+        const ids: string[] = course.mentors?.length
             ? course.mentors
             : [course.creatorId];
-        const people: any[] = await UserModel.find({
+        const people = await UserModel.find({
             domain: ctx.subdomain._id,
             userId: { $in: ids.filter((id) => id !== ctx.user.userId) },
         }).select("email");
@@ -115,15 +121,15 @@ export async function emailStudentOfFeedback({
     status,
 }: {
     ctx: GQLContext;
-    course: any;
-    lesson: any;
-    submission: any;
+    course: EmailCourse;
+    lesson: EmailLesson;
+    submission: Pick<Submission, "userId">;
     text: string;
     status?: string;
 }) {
     try {
         if (submission.userId === ctx.user.userId) return;
-        const student: any = await UserModel.findOne({
+        const student = await UserModel.findOne({
             domain: ctx.subdomain._id,
             userId: submission.userId,
         }).select("email name");

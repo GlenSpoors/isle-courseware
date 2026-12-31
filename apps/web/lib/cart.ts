@@ -1,7 +1,8 @@
+import type { PhysicalDetails } from "@/lib/product-details";
 import { roundMoney } from "@courselit/utils";
 import mongoose from "mongoose";
 import { Constants } from "@courselit/common-models";
-import CourseModel from "@models/Course";
+import CourseModel, { type InternalCourse } from "@models/Course";
 import DomainModel from "@models/Domain";
 import MembershipModel from "@models/Membership";
 import PaymentPlanModel from "@models/PaymentPlan";
@@ -14,6 +15,14 @@ import {
 import { onSale } from "@/lib/proof";
 
 export const MAX_CART_LINES = 20;
+
+/** One line as the browser sent it: checked before anything in it is used. */
+interface CartEntry {
+    productId?: unknown;
+    planId?: unknown;
+    options?: string[];
+    quantity?: number;
+}
 
 export interface PricedLine {
     // Position in the cart that was sent.
@@ -38,7 +47,7 @@ export interface CartProduct {
     productId: string;
     planId: string;
     title: string;
-    physical: any | null;
+    physical: PhysicalDetails | null;
     lines: OrderLine[];
     amount: number;
 }
@@ -82,9 +91,9 @@ export function cartPostage(
 /** The one-time price a product can be put in the cart with: its default plan if that is one, else the first. */
 export async function cartPlan(
     domainId: mongoose.Types.ObjectId,
-    course: any,
+    course: Pick<InternalCourse, "courseId" | "defaultPaymentPlan">,
 ) {
-    const plans: any[] = await (PaymentPlanModel as any).find({
+    const plans = await PaymentPlanModel.find({
         domain: domainId,
         entityId: course.courseId,
         entityType: Constants.MembershipEntityType.COURSE,
@@ -105,14 +114,14 @@ export async function priceCart(
     raw: unknown,
     userId?: string,
 ): Promise<PricedCart> {
-    const asked: any[] = (Array.isArray(raw) ? raw : []).slice(
+    const asked: CartEntry[] = (Array.isArray(raw) ? raw : []).slice(
         0,
         MAX_CART_LINES,
     );
     const lines: PricedLine[] = [];
     const products: CartProduct[] = [];
 
-    const groups = new Map<string, { index: number; entry: any }[]>();
+    const groups = new Map<string, { index: number; entry: CartEntry }[]>();
     asked.forEach((entry, index) => {
         const key = `${String(entry?.productId)}|${String(entry?.planId)}`;
         groups.set(key, [...(groups.get(key) ?? []), { index, entry }]);
@@ -122,13 +131,13 @@ export async function priceCart(
     for (const group of Array.from(groups.values())) {
         const productId = String(group[0].entry?.productId ?? "");
         const planId = String(group[0].entry?.planId ?? "");
-        const course: any = await (CourseModel as any).findOne({
+        const course = await CourseModel.findOne({
             domain: domainId,
             courseId: productId,
             published: true,
         });
-        const plan: any = course
-            ? await (PaymentPlanModel as any).findOne({
+        const plan = course
+            ? await PaymentPlanModel.findOne({
                   domain: domainId,
                   planId,
                   entityId: productId,
@@ -152,7 +161,7 @@ export async function priceCart(
         else if (physical && soldOut(physical))
             blocked = "Sorry, this item is sold out.";
         if (!blocked && userId) {
-            const membership: any = await (MembershipModel as any).findOne({
+            const membership = await MembershipModel.findOne({
                 domain: domainId,
                 userId,
                 entityId: productId,
@@ -195,7 +204,7 @@ export async function priceCart(
                     ...line,
                     quantity: Number(entry?.quantity) || 1,
                     chosen: (physical.options ?? [])
-                        .map((o: any, i: number) => ({
+                        .map((o, i) => ({
                             label: String(o.label),
                             value: String(entry?.options?.[i] ?? "").slice(
                                 0,
@@ -240,7 +249,7 @@ export async function priceCart(
             }
         }
         lines.push(...rows);
-        if (mine.length === group.length) {
+        if (course && mine.length === group.length) {
             products.push({
                 productId,
                 planId,
@@ -253,9 +262,9 @@ export async function priceCart(
     }
 
     lines.sort((a, b) => a.index - b.index);
-    const domain: any = await (DomainModel as any).findById(domainId);
+    const domain = await DomainModel.findById(domainId);
     const postage = cartPostage(
-        products.filter((p) => p.physical).map((p) => p.physical),
+        products.flatMap((p) => (p.physical ? [p.physical] : [])),
         domain?.settings?.cartPostage || "highest",
     );
     return {

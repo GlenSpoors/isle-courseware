@@ -1,9 +1,10 @@
 import { InternalCourse, CourseSchema } from "@courselit/orm-models";
-import mongoose, { Model } from "mongoose";
+import type { PaginatedModel } from "@courselit/orm-models";
+import mongoose from "mongoose";
 
 const CourseModel =
-    (mongoose.models.Course as Model<InternalCourse> | undefined) ||
-    mongoose.model<InternalCourse>("Course", CourseSchema);
+    (mongoose.models.Course as PaginatedModel<InternalCourse> | undefined) ||
+    mongoose.model<InternalCourse, PaginatedModel<InternalCourse>>("Course", CourseSchema);
 
 export type { InternalCourse };
 export default CourseModel;

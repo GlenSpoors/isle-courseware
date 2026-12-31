@@ -143,13 +143,13 @@ async function deleteSupply(ctx: GQLContext, supplyId: string) {
 /** What the printer needs for one order. The buyer's address is only included when the partner posts orders for us. */
 async function getJobSheet(ctx: GQLContext, orderId: string) {
     assertManager(ctx);
-    const order: any = await (OrderModel as any).findOne({ domain: ctx.subdomain._id, orderId });
+    const order = await OrderModel.findOne({ domain: ctx.subdomain._id, orderId });
     if (!order) throw new Error("Order not found");
-    const course: any = await (CourseModel as any).findOne({ domain: ctx.subdomain._id, courseId: order.courseId });
+    const course = await CourseModel.findOne({ domain: ctx.subdomain._id, courseId: order.courseId });
     const physical = course?.details?.physical ?? {};
     const partner: any = physical.partnerId ? await (PrintPartnerModel as any).findOne({ domain: ctx.subdomain._id, partnerId: physical.partnerId }) : null;
-    const buyer: any = await (UserModel as any).findOne({ domain: ctx.subdomain._id, userId: order.userId });
-    const invoice: any = await (InvoiceModel as any).findOne({ domain: ctx.subdomain._id, invoiceId: order.invoiceId });
+    const buyer = await UserModel.findOne({ domain: ctx.subdomain._id, userId: order.userId });
+    const invoice = await InvoiceModel.findOne({ domain: ctx.subdomain._id, invoiceId: order.invoiceId });
     const posts = !!partner?.postsOrders;
     return {
         orderId: order.orderId,
@@ -176,7 +176,7 @@ async function getJobSheet(ctx: GQLContext, orderId: string) {
 async function setPrintStatus(ctx: GQLContext, orderId: string, status: string) {
     assertManager(ctx);
     if (!["", "sent", "printed", "posted"].includes(status)) throw new Error("Unknown print status");
-    const done = await (OrderModel as any).updateOne({ domain: ctx.subdomain._id, orderId }, { $set: { printStatus: status } });
+    const done = await OrderModel.updateOne({ domain: ctx.subdomain._id, orderId }, { $set: { printStatus: status } });
     if (!done.matchedCount) throw new Error("Order not found");
     return { orderId, printStatus: status };
 }

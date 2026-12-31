@@ -42,7 +42,7 @@ export function BlogContentCard({ product }: { product: Course }) {
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
                         <div className="flex items-center gap-2 ascp">
                             <Image
-                                src={product.user?.avatar?.thumbnail}
+                                src={product.user?.avatar?.thumbnail || ""}
                                 alt={product.user?.name || "User Avatar"}
                                 loading="lazy"
                                 className="rounded-full"

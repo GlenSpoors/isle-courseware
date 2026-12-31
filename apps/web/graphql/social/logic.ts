@@ -110,7 +110,7 @@ export function previewOf(description: string | undefined) {
 
 export async function loadPost(courseId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({ courseId, domain: ctx.subdomain._id, type: "blog" });
+    const course = await CourseModel.findOne({ courseId, domain: ctx.subdomain._id, type: "blog" });
     if (!course || !canManageCourseInContext(course, ctx)) throw new Error(responses.item_not_found);
     const { summary, image: inText } = previewOf(course.description);
     // The picture sent with a share is fetched by the server, so it must be one of the site's own files.

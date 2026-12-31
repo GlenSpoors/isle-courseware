@@ -1,3 +1,4 @@
+import type { InternalMembership } from "@courselit/orm-models";
 import { NextRequest } from "next/server";
 import { Constants } from "@courselit/common-models";
 import { generateUniqueId } from "@courselit/utils";
@@ -5,7 +6,7 @@ import { auth } from "@/auth";
 import InvoiceModel from "@models/Invoice";
 import { getMembership } from "@/graphql/users/logic";
 import { getPaymentMethodFromSettings } from "@/payments-new";
-import { priceCart } from "@/lib/cart";
+import { priceCart, type CartProduct } from "@/lib/cart";
 import { linesAsAnswers } from "@/lib/product-variants";
 import { responses } from "@config/strings";
 import { acceptAtCheckout } from "@/lib/terms";
@@ -22,7 +23,7 @@ const refuse = (message: string, status: number) =>
 export async function POST(req: NextRequest) {
     const domainName = req.headers.get("domain");
     try {
-        const domain: any = await getDomain(domainName);
+        const domain = await getDomain(domainName);
         if (!domain) return refuse("Domain not found", 404);
         const session = await auth.api.getSession({ headers: req.headers });
         const user = await getUser(session, domain._id);
@@ -39,9 +40,9 @@ export async function POST(req: NextRequest) {
         }
         if (!(cart.subtotal > 0)) return refuse("There is nothing to pay.", 400);
 
-        const method: any = await getPaymentMethodFromSettings(domain.settings);
+        const method = await getPaymentMethodFromSettings(domain.settings);
         if (!method) return refuse(responses.payment_invalid_settings, 500);
-        if (!method.initiateCart)
+        if (!("initiateCart" in method))
             return refuse(
                 "The cart works with Stripe payments only. Buy items one at a time.",
                 400,
@@ -58,10 +59,10 @@ export async function POST(req: NextRequest) {
 
         const cartId = generateUniqueId();
         const currencyISOCode = await method.getCurrencyISOCode();
-        const waiting: { membership: any; product: any; invoiceId: string }[] =
+        const waiting: { membership: InternalMembership; product: CartProduct; invoiceId: string }[] =
             [];
         for (const product of cart.products) {
-            const membership: any = await getMembership({
+            const membership = await getMembership({
                 domainId: domain._id,
                 userId: user.userId,
                 entityType: Constants.MembershipEntityType.COURSE,
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
             const customOptions = linesAsAnswers(
                 product.physical ? product.lines : [],
             );
-            await (InvoiceModel as any).create({
+            await InvoiceModel.create({
                 domain: domain._id,
                 invoiceId,
                 cartId,

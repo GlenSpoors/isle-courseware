@@ -19,7 +19,7 @@ import {
     checkIncludedProducts,
     validatePaymentPlan,
 } from "./helpers";
-import mongoose from "mongoose";
+import mongoose, { HydratedDocument } from "mongoose";
 import MembershipModel from "@models/Membership";
 import { runPostMembershipTasks } from "../users/logic";
 import ActivityModel from "@models/Activity";
@@ -29,26 +29,28 @@ const { permissions } = constants;
 async function fetchEntity(
     entityType: MembershipEntityType,
     entityId: string,
-    ctx: any,
-): Promise<InternalCourse | InternalCommunity | null> {
+    ctx: GQLContext,
+): Promise<
+    HydratedDocument<InternalCourse> | HydratedDocument<InternalCommunity> | null
+> {
     if (entityType === membershipEntityType.COURSE) {
-        return (await CourseModel.findOne({
+        return await CourseModel.findOne({
             domain: ctx.subdomain._id,
             courseId: entityId,
-        })) as InternalCourse;
+        });
     } else if (entityType === membershipEntityType.COMMUNITY) {
-        return (await CommunityModel.findOne({
+        return await CommunityModel.findOne({
             domain: ctx.subdomain._id,
             communityId: entityId,
             deleted: false,
-        })) as InternalCommunity;
+        });
     }
     return null;
 }
 
 function checkEntityManagementPermission(
     entityType: MembershipEntityType,
-    ctx: any,
+    ctx: GQLContext,
 ) {
     if (entityType === membershipEntityType.COURSE) {
         if (
@@ -70,7 +72,7 @@ function checkEntityManagementPermission(
     }
 }
 
-export async function getPlan({ planId, ctx }: { planId: string; ctx: any }) {
+export async function getPlan({ planId, ctx }: { planId: string; ctx: GQLContext }) {
     checkIfAuthenticated(ctx);
 
     const plan = await PaymentPlanModel.findOne({
@@ -101,7 +103,7 @@ export async function getPlans({
 }: {
     entityId: string;
     entityType: MembershipEntityType;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan[]> {
     return PaymentPlanModel.find<PaymentPlan>({
         domain: ctx.subdomain._id,
@@ -119,7 +121,7 @@ export async function getPlansForEntity({
 }: {
     entityId: string;
     entityType: MembershipEntityType;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan[]> {
     checkIfAuthenticated(ctx);
 
@@ -199,10 +201,10 @@ export async function createPlan({
     const paymentPlan = await PaymentPlanModel.create(paymentPlanPayload);
 
     if (!entity.defaultPaymentPlan) {
-        (entity as InternalCourse | InternalCommunity).defaultPaymentPlan =
+        entity.defaultPaymentPlan =
             paymentPlan.planId;
     }
-    await (entity as any).save();
+    await entity.save();
 
     return paymentPlan;
 }
@@ -284,7 +286,7 @@ export async function archivePaymentPlan({
     ctx,
 }: {
     planId: string;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkIfAuthenticated(ctx);
 
@@ -311,7 +313,7 @@ export async function archivePaymentPlan({
     checkEntityManagementPermission(paymentPlan.entityType, ctx);
 
     if (
-        (entity as InternalCommunity | InternalCourse).defaultPaymentPlan ===
+        entity.defaultPaymentPlan ===
         paymentPlan.planId
     ) {
         throw new Error(responses.default_payment_plan_cannot_be_archived);
@@ -332,7 +334,7 @@ export async function changeDefaultPlan({
     planId: string;
     entityId: string;
     entityType: MembershipEntityType;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkIfAuthenticated(ctx);
 
@@ -354,18 +356,21 @@ export async function changeDefaultPlan({
         throw new Error(responses.item_not_found);
     }
 
-    (entity as InternalCommunity | InternalCourse).defaultPaymentPlan =
+    entity.defaultPaymentPlan =
         paymentPlan.planId;
-    await (entity as any).save();
+    await entity.save();
 
     return paymentPlan;
 }
 
-export async function getInternalPaymentPlan(ctx: any) {
-    return await PaymentPlanModel.findOne({
+/** The site's own free plan, used when the owner gives somebody a product or makes a community. Made with the site. */
+export async function getInternalPaymentPlan(ctx: GQLContext) {
+    const plan = await PaymentPlanModel.findOne({
         domain: ctx.subdomain._id,
         internal: true,
     });
+    if (!plan) throw new Error("This site has no built-in free plan");
+    return plan;
 }
 
 export async function createInternalPaymentPlan(
@@ -456,7 +461,7 @@ export async function deleteMembershipsActivatedViaPaymentPlan({
         entityType: Constants.MembershipEntityType.COURSE,
         isIncludedInPlan: true,
     };
-    const going: any[] = (await MembershipModel.find(included)) || [];
+    const going = (await MembershipModel.find(included)) || [];
     await MembershipModel.deleteMany(included);
     if (going.length) {
         const { withdrawAccess } = await import("@/lib/tier-access");
@@ -488,7 +493,7 @@ export async function deleteProductsFromPaymentPlans({
 // (a copy: later changes to either do not affect the other).
 const TEMPLATE_ENTITY_ID = "template";
 
-function checkCanManagePlans(ctx: any) {
+function checkCanManagePlans(ctx: GQLContext) {
     checkIfAuthenticated(ctx);
     if (
         !checkPermission(ctx.user.permissions, [
@@ -506,7 +511,7 @@ const cleanTags = (values?: string[]) =>
     ).slice(0, 50);
 
 /** Makes sure the built-in Free plan exists, so it is always there to use. */
-async function ensureBuiltinFreePlan(ctx: any) {
+async function ensureBuiltinFreePlan(ctx: GQLContext) {
     const existing = await PaymentPlanModel.findOne({
         domain: ctx.subdomain._id,
         entityId: TEMPLATE_ENTITY_ID,
@@ -534,7 +539,7 @@ async function ensureBuiltinFreePlan(ctx: any) {
 export async function getPlanTemplates({
     ctx,
 }: {
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan[]> {
     checkCanManagePlans(ctx);
     await ensureBuiltinFreePlan(ctx);
@@ -565,10 +570,10 @@ export async function createPlanTemplate({
     ctx,
 }: {
     fields: PlanFields;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkCanManagePlans(ctx);
-    const payload: any = {
+    const payload: Partial<InternalPaymentPlan> = {
         ...fields,
         brands: cleanTags(fields.brands),
         productIds: cleanTags(fields.productIds),
@@ -588,7 +593,7 @@ export async function updatePlanTemplate({
 }: {
     templateId: string;
     fields: PlanFields;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkCanManagePlans(ctx);
     const template = await PaymentPlanModel.findOne({
@@ -614,7 +619,7 @@ export async function updatePlanTemplate({
         "description",
     ];
     for (const key of keys) {
-        if (fields[key] !== undefined) (template as any)[key] = fields[key];
+        if (fields[key] !== undefined) template.set(key, fields[key]);
     }
     if (fields.brands !== undefined) template.brands = cleanTags(fields.brands);
     if (fields.productIds !== undefined)
@@ -629,7 +634,7 @@ export async function saveAsPlanTemplate({
     ctx,
 }: {
     planId: string;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkCanManagePlans(ctx);
     const plan = await PaymentPlanModel.findOne({
@@ -711,7 +716,7 @@ export async function archivePlanTemplate({
     ctx,
 }: {
     templateId: string;
-    ctx: any;
+    ctx: GQLContext;
 }): Promise<PaymentPlan> {
     checkCanManagePlans(ctx);
     const template = await PaymentPlanModel.findOne({

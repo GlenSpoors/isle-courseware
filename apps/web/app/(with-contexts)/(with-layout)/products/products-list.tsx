@@ -193,7 +193,7 @@ export function ProductsList({
                               title={truncate(product.title, 50)}
                               user={{
                                   name: product.user.name || "",
-                                  thumbnail: product.user.avatar?.thumbnail,
+                                  thumbnail: product.user.avatar?.thumbnail || "",
                               }}
                               image={
                                   product.featuredImage?.file ||

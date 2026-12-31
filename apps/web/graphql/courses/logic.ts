@@ -460,7 +460,7 @@ export const updateCourse = async (
         if (key === "audienceGroups") {
             const wanted = ((courseData as any).audienceGroups || []).slice(0, 50).map(String);
             const real: any[] = wanted.length
-                ? await (CommunityModel as any).find({ domain: ctx.subdomain._id, communityId: { $in: wanted }, deleted: false }, { communityId: 1 }).lean()
+                ? await CommunityModel.find({ domain: ctx.subdomain._id, communityId: { $in: wanted }, deleted: false }, { communityId: 1 }).lean()
                 : [];
             course.audienceGroups = real.map((c) => c.communityId);
             continue;
@@ -740,7 +740,7 @@ export const getCoursesAsAdmin = async ({
 
     return courses.map(async (course) => ({
         ...course,
-        customers: await (MembershipModel as any).countDocuments({
+        customers: await MembershipModel.countDocuments({
             entityId: course.courseId,
             entityType: Constants.MembershipEntityType.COURSE,
             domain: context.subdomain._id,
@@ -966,7 +966,7 @@ export const getProducts = async ({
         kind,
     );
 
-    const courses = await (CourseModel as any).paginatedFind(query, {
+    const courses = await CourseModel.paginatedFind(query, {
         page,
         limit,
         sort,
@@ -984,7 +984,7 @@ export const getProducts = async ({
     for (const course of courses) {
         const customers =
             hasManagePerm && course.type !== constants.blog
-                ? await (MembershipModel as any).countDocuments({
+                ? await MembershipModel.countDocuments({
                       entityId: course.courseId,
                       entityType: Constants.MembershipEntityType.COURSE,
                       domain: ctx.subdomain._id,
@@ -1010,7 +1010,12 @@ export const getProducts = async ({
                       ctx,
                   })
                 : undefined;
-        const extendedCourse: InternalCourse & {
+        const extendedCourse: Omit<
+            InternalCourse,
+            "groups" | "customers" | "sales" | "pageId"
+        > & {
+            groups?: Group[] | null;
+            pageId?: string;
             customers?: number;
             sales: number;
             paymentPlans?: PaymentPlan[];
@@ -1061,7 +1066,7 @@ export const getProductsCount = async ({
         kind,
     );
 
-    return await (CourseModel as any).countDocuments(query);
+    return await CourseModel.countDocuments(query);
 };
 
 export const addGroup = async ({
@@ -1504,7 +1509,7 @@ export const getMembers = async ({
         query.userId = { $in: matchingUserIds };
     }
 
-    const members: Membership[] = await (MembershipModel as any).paginatedFind(
+    const members: Membership[] = await MembershipModel.paginatedFind(
         query,
         {
             page,

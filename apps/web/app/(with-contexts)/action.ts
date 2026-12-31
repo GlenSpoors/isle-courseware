@@ -41,7 +41,7 @@ export async function getProfile(): Promise<Profile | null> {
             permissions: user.permissions,
             userId: user.userId,
             subscribedToUpdates: user.subscribedToUpdates,
-            avatar: user.avatar,
+            avatar: user.avatar ?? {},
         };
     } catch (error) {
         return null;

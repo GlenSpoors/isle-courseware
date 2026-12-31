@@ -82,7 +82,7 @@ export async function createTemplateAndSendMail({
 }: {
     course: InternalCourse;
     ctx: GQLContext;
-    user: User;
+    user: Pick<User, "userId" | "email">;
 }) {
     const downloadLink = await DownloadLinkModel.create({
         domain: ctx.subdomain!._id,

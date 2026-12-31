@@ -1,6 +1,6 @@
-import mongoose from "mongoose";
-import { Constants } from "@courselit/common-models";
-import CourseModel from "@models/Course";
+import mongoose, { QueryFilter, HydratedDocument } from "mongoose";
+import { Constants, Membership, PaymentPlan, Progress } from "@courselit/common-models";
+import CourseModel, { type InternalCourse } from "@models/Course";
 import CommunityModel from "@models/Community";
 import MembershipModel from "@models/Membership";
 import PaymentPlanModel from "@models/PaymentPlan";
@@ -16,7 +16,7 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function includedProductIds(
     domain: mongoose.Types.ObjectId,
-    plan: any,
+    plan: PaymentPlan | null | undefined,
 ): Promise<string[]> {
     const ids = new Set<string>(plan?.includedProducts ?? []);
     // The rules ("everything", brands, kinds) are for paid plans only: a free tier gets what is ticked in it.
@@ -27,7 +27,7 @@ export async function includedProductIds(
         // The plan's own rule wins; plans made before plans had rules use the membership's.
         let rule = plan?.includes;
         if (!rule) {
-            const community: any = await (CommunityModel as any).findOne({
+            const community = await CommunityModel.findOne({
                 domain,
                 communityId: plan.entityId,
             });
@@ -37,15 +37,15 @@ export async function includedProductIds(
         const kinds: string[] = Array.isArray(rule?.kinds) ? rule.kinds : [];
         if (rule?.all || brands.length || kinds.length) {
             // Blog posts are never part of a membership's products.
-            const query: any = {
+            const query: QueryFilter<InternalCourse> = {
                 domain,
                 published: true,
                 type: { $ne: "blog" },
             };
-            if (!rule.all) {
-                const any: any[] = [];
+            if (!rule?.all) {
+                const either: QueryFilter<InternalCourse>[] = [];
                 if (brands.length) {
-                    any.push({
+                    either.push({
                         brand: {
                             $in: brands.map(
                                 (b) =>
@@ -60,14 +60,14 @@ export async function includedProductIds(
                     });
                 }
                 if (kinds.length) {
-                    any.push({ kind: { $in: kinds } });
+                    either.push({ kind: { $in: kinds } });
                     // Older courses have no kind.
                     if (kinds.includes("course"))
-                        any.push({ kind: { $exists: false } });
+                        either.push({ kind: { $exists: false } });
                 }
-                query.$or = any;
+                query.$or = either;
             }
-            const courses: any[] = await (CourseModel as any).find(query, {
+            const courses = await CourseModel.find(query, {
                 courseId: 1,
             });
             courses.forEach((c) => ids.add(c.courseId));
@@ -86,7 +86,7 @@ export async function grantIncludedAccess(
     }: {
         domain: mongoose.Types.ObjectId;
         userId: string;
-        plan: any;
+        plan: PaymentPlan;
         sessionId: string;
     },
     only?: string[],
@@ -96,13 +96,13 @@ export async function grantIncludedAccess(
         (id) => !only || only.includes(id),
     );
     if (!ids.length) return;
-    const courses: any[] = await (CourseModel as any).find({
+    const courses = await CourseModel.find({
         domain,
         courseId: { $in: ids },
         published: true,
     });
     for (const course of courses) {
-        const have = await (MembershipModel as any).findOne({
+        const have = await MembershipModel.findOne({
             domain,
             userId,
             entityId: course.courseId,
@@ -110,7 +110,7 @@ export async function grantIncludedAccess(
             status: Constants.MembershipStatus.ACTIVE,
         });
         if (have) continue;
-        const membership = await (MembershipModel as any).create({
+        const membership = await MembershipModel.create({
             domain,
             userId,
             entityId: course.courseId,
@@ -127,11 +127,11 @@ export async function grantIncludedAccess(
 /** A product was published (or changed brand): give it to the current members of every membership whose rules include it. */
 export async function syncAccessForCourse(
     domain: mongoose.Types.ObjectId,
-    course: any,
+    course: Pick<InternalCourse, "courseId" | "published">,
 ) {
     try {
         if (!course?.published) return;
-        const plans: any[] = await (PaymentPlanModel as any).find({
+        const plans = await PaymentPlanModel.find({
             domain,
             entityType: Constants.MembershipEntityType.COMMUNITY,
             archived: false,
@@ -140,7 +140,7 @@ export async function syncAccessForCourse(
         for (const plan of plans) {
             const ids = await includedProductIds(domain, plan);
             if (!ids.includes(course.courseId)) continue;
-            const members: any[] = await (MembershipModel as any).find({
+            const members = await MembershipModel.find({
                 domain,
                 entityType: Constants.MembershipEntityType.COMMUNITY,
                 entityId: plan.entityId,
@@ -176,7 +176,7 @@ export async function withdrawAccess({
     endedPlanId?: string;
 }) {
     for (const courseId of Array.from(new Set(courseIds))) {
-        const own = await (MembershipModel as any).findOne({
+        const own = await MembershipModel.findOne({
             domain,
             userId,
             entityId: courseId,
@@ -186,15 +186,15 @@ export async function withdrawAccess({
         if (own) continue;
         if (await givenAgain({ domain, userId, courseId, endedPlanId }))
             continue;
-        const user: any = await (UserModel as any).findOne({ domain, userId });
-        const entry = user?.purchases?.find((p: any) => p.courseId === courseId);
-        if (!entry) continue;
-        const kept = entry.toObject ? entry.toObject() : { ...entry };
-        await (UserModel as any).updateOne(
+        const user = await UserModel.findOne({ domain, userId });
+        const entry = user?.purchases?.find((p) => p.courseId === courseId);
+        if (!user || !entry) continue;
+        const kept = (entry as HydratedDocument<Progress>).toObject();
+        await UserModel.updateOne(
             { _id: user._id },
             { $pull: { purchases: { courseId }, endedPurchases: { courseId } } },
         );
-        await (UserModel as any).updateOne(
+        await UserModel.updateOne(
             { _id: user._id },
             { $push: { endedPurchases: kept } },
         );
@@ -213,7 +213,7 @@ async function givenAgain({
     courseId: string;
     endedPlanId?: string;
 }) {
-    const memberships: any[] = await (MembershipModel as any).find({
+    const memberships = await MembershipModel.find({
         domain,
         userId,
         entityType: Constants.MembershipEntityType.COMMUNITY,
@@ -221,7 +221,7 @@ async function givenAgain({
     });
     for (const m of memberships) {
         if (!m.paymentPlanId || m.paymentPlanId === endedPlanId) continue;
-        const plan: any = await (PaymentPlanModel as any).findOne({
+        const plan = await PaymentPlanModel.findOne({
             domain,
             planId: m.paymentPlanId,
         });
@@ -243,7 +243,7 @@ async function givenAgain({
  */
 export async function endIncludedAccess(
     domain: mongoose.Types.ObjectId,
-    membership: any,
+    membership: Membership | null,
 ) {
     try {
         if (!membership) return;

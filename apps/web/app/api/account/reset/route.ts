@@ -21,7 +21,7 @@ const say = (message: string, status = 400) => Response.json({ message }, { stat
 const lower = (v: unknown) => String(v || "").toLowerCase();
 
 async function find(req: NextRequest, id: unknown) {
-    const domain: any = await DomainModel.findOne<Domain>({ name: req.headers.get("domain") });
+    const domain = await DomainModel.findOne<Domain>({ name: req.headers.get("domain") });
     if (!domain) return { error: say("Domain not found", 404) };
     const session = await auth.api.getSession({ headers: req.headers, query: { disableCookieCache: true } });
     const user: any = session ? await User.findOne({ email: session.user!.email, domain: domain._id, active: true }) : null;

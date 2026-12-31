@@ -48,7 +48,7 @@ export async function collectEvents({
         : courseIds;
     if (!ids.length) return [];
 
-    const courses: any[] = await (CourseModel as any)
+    const courses = await CourseModel
         .find({ domain, courseId: { $in: ids }, published: true })
         .lean();
     const byId = new Map(courses.map((course) => [course.courseId, course]));
@@ -205,7 +205,7 @@ export function buildIcs(
 export async function calendarCourseIds(domain: mongoose.Types.ObjectId, user: any): Promise<string[]> {
     const ids = new Set<string>((user.purchases ?? []).map((p: any) => p.courseId));
     const all = (user.permissions ?? []).includes("course:manage_any");
-    const staffed: any[] = await (CourseModel as any).find(
+    const staffed = await CourseModel.find(
         all ? { domain, type: { $ne: "blog" } } : { domain, $or: [{ creatorId: user.userId }, { mentors: user.userId }] },
         { courseId: 1 },
     );

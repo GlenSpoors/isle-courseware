@@ -1,6 +1,6 @@
 import { Constants, PaymentPlan } from "@courselit/common-models";
 import { generateUniqueId } from "@courselit/utils";
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 
 export interface InternalPaymentPlan extends PaymentPlan {
     domain: mongoose.Types.ObjectId;
@@ -84,5 +84,8 @@ PaymentPlanSchema.index({ domain: 1, internal: 1 });
 PaymentPlanSchema.index({ domain: 1, planId: 1, archived: 1 });
 PaymentPlanSchema.index({ domain: 1, archived: 1, type: 1 });
 
-export default mongoose.models.PaymentPlan ||
-    mongoose.model("PaymentPlan", PaymentPlanSchema);
+const PaymentPlanModel =
+    (mongoose.models.PaymentPlan as Model<InternalPaymentPlan> | undefined) ||
+    mongoose.model<InternalPaymentPlan>("PaymentPlan", PaymentPlanSchema);
+
+export default PaymentPlanModel;

@@ -1,3 +1,4 @@
+export * from "./paginated-model";
 export * from "./models/user";
 export * from "./models/user/progress";
 export * from "./models/membership";

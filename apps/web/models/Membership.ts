@@ -1,5 +1,10 @@
-import { MembershipSchema } from "@courselit/orm-models";
+import { InternalMembership, MembershipSchema } from "@courselit/orm-models";
+import type { PaginatedModel } from "@courselit/orm-models";
 import mongoose from "mongoose";
 
-export default mongoose.models.Membership ||
-    mongoose.model("Membership", MembershipSchema);
+const MembershipModel =
+    (mongoose.models.Membership as PaginatedModel<InternalMembership> | undefined) ||
+    mongoose.model<InternalMembership, PaginatedModel<InternalMembership>>("Membership", MembershipSchema);
+
+export type { InternalMembership };
+export default MembershipModel;

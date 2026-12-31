@@ -1834,7 +1834,7 @@ export async function canModerateDiscussions({
     if (!ctx.user) {
         return false;
     }
-    const product: any = await CourseModel.findOne({
+    const product = await CourseModel.findOne({
         domain: ctx.subdomain._id,
         courseId: productId,
     });

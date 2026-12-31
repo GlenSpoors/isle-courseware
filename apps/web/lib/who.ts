@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { getBackendAddress } from "@/app/actions";
 
 export const siteOf = (req: NextRequest): Promise<any> =>
-    (DomainModel as any).findOne({ name: req.headers.get("domain") });
+    DomainModel.findOne({ name: req.headers.get("domain") });
 
 /**
  * The signed-in, active person asking, or null. `fresh`: the sign-in is looked up in the database, not in the copy the browser

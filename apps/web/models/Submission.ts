@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 import { generateUniqueId } from "@courselit/utils";
 
 export interface SubmissionFile {
@@ -85,5 +85,8 @@ SubmissionSchema.index(
 );
 SubmissionSchema.index({ domain: 1, courseId: 1, status: 1 });
 
-export default mongoose.models.Submission ||
+const SubmissionModel =
+    (mongoose.models.Submission as Model<Submission> | undefined) ||
     mongoose.model<Submission>("Submission", SubmissionSchema);
+
+export default SubmissionModel;

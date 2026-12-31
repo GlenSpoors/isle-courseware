@@ -32,7 +32,7 @@ export async function countPlay(domain: mongoose.Types.ObjectId, lessonId: strin
         .select("courseId requiresEnrollment")
         .lean();
     if (!lesson) return false;
-    const course: any = await (CourseModel as any)
+    const course = await CourseModel
         .findOne({ domain, courseId: lesson.courseId })
         .select("creatorId mentors")
         .lean();
@@ -60,7 +60,7 @@ export interface Plays {
 
 /** A product's plays, or null when this person may not see them. */
 export async function playsOf(domain: mongoose.Types.ObjectId, courseId: string, user: Listener, at = new Date()): Promise<Plays | null> {
-    const course: any = await (CourseModel as any).findOne({ domain, courseId }).select("creatorId").lean();
+    const course = await CourseModel.findOne({ domain, courseId }).select("creatorId").lean();
     if (!course || !maySeePlays(course, user)) return null;
     return sumPlays(await TrackPlayModel.find({ domain, courseId }).lean(), at);
 }

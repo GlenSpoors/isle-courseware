@@ -1,8 +1,10 @@
+import type { InternalUser } from "@courselit/orm-models";
 import GQLContext from "@/models/GQLContext";
-import LessonModel from "@/models/Lesson";
-import CourseModel from "@/models/Course";
+import LessonModel, { type Lesson } from "@/models/Lesson";
+import CourseModel, { type InternalCourse } from "@/models/Course";
 import UserModel from "@/models/User";
 import SubmissionModel, {
+    type Submission,
     type SubmissionFile,
     type SubmissionStatus,
 } from "@/models/Submission";
@@ -24,14 +26,14 @@ const MAX_TEXT_LENGTH = 20000;
 const MAX_FILES = 10;
 const STATUSES: SubmissionStatus[] = ["submitted", "done", "needs-work"];
 
-const settingsOf = (lesson: any): Required<Pick<ActivitySettings, "submissionType" | "visibility">> &
+const settingsOf = (lesson: Pick<Lesson, "activity">): Required<Pick<ActivitySettings, "submissionType" | "visibility">> &
     ActivitySettings => ({
     submissionType: "either",
     visibility: "mentors",
     ...(lesson.activity ?? {}),
 });
 
-function isStaff(course: any, ctx: GQLContext): boolean {
+function isStaff(course: Pick<InternalCourse, "creatorId" | "mentors">, ctx: GQLContext): boolean {
     return (
         canManageCourseInContext(course, ctx) ||
         (course.mentors ?? []).includes(ctx.user.userId)
@@ -40,14 +42,14 @@ function isStaff(course: any, ctx: GQLContext): boolean {
 
 async function loadActivity(lessonId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const lesson: any = await LessonModel.findOne({
+    const lesson: Lesson | null = await LessonModel.findOne({
         lessonId,
         domain: ctx.subdomain._id,
     });
     if (!lesson || lesson.type !== constants.activity) {
         throw new Error(responses.item_not_found);
     }
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId: lesson.courseId,
         domain: ctx.subdomain._id,
     });
@@ -59,14 +61,14 @@ async function loadActivity(lessonId: string, ctx: GQLContext) {
         throw new Error(responses.item_not_found);
     }
     const enrolled = (ctx.user.purchases ?? []).some(
-        (purchase: any) => purchase.courseId === course.courseId,
+        (purchase) => purchase.courseId === course.courseId,
     );
     return { lesson, course, staff, enrolled, settings: settingsOf(lesson) };
 }
 
 async function loadCourseAsStaff(courseId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -80,7 +82,7 @@ async function loadCourseAsStaff(courseId: string, ctx: GQLContext) {
 }
 
 async function namesOf(userIds: string[], ctx: GQLContext) {
-    const users: any[] = userIds.length
+    const users = userIds.length
         ? await UserModel.find({
               domain: ctx.subdomain._id,
               userId: { $in: Array.from(new Set(userIds)) },
@@ -92,10 +94,13 @@ async function namesOf(userIds: string[], ctx: GQLContext) {
 async function presentFiles(files: SubmissionFile[] = []) {
     const out: Record<string, unknown>[] = [];
     for (const file of files) {
-        let resolved: any = file;
+        let resolved: { file?: string } | undefined;
         try {
             // Private files get a short-lived address here, for people allowed to see them.
-            resolved = await getMedia({ ...file, access: "private" } as any);
+            resolved = await getMedia({
+                mediaId: file.mediaId,
+                access: "private",
+            });
         } catch {
             /* leave the file listed without a link */
         }
@@ -111,8 +116,8 @@ async function presentFiles(files: SubmissionFile[] = []) {
 }
 
 async function present(
-    submission: any,
-    users: Map<string, any>,
+    submission: Submission,
+    users: Map<string, Pick<InternalUser, "name" | "email">>,
     options: { feedback: boolean; email: boolean },
 ) {
     const user = users.get(submission.userId);
@@ -130,7 +135,7 @@ async function present(
         createdAt: submission.createdAt,
         updatedAt: submission.updatedAt,
         feedback: options.feedback
-            ? (submission.feedback ?? []).map((item: any) => ({
+            ? (submission.feedback ?? []).map((item) => ({
                   authorName: item.authorName,
                   text: item.text,
                   createdAt: item.createdAt,
@@ -182,11 +187,11 @@ export const getActivitySubmissions = async (
         updatedAt: -1,
     });
     const users = await namesOf(
-        submissions.map((submission: any) => submission.userId),
+        submissions.map((submission) => submission.userId),
         ctx,
     );
     const presented = await Promise.all(
-        submissions.map((submission: any) =>
+        submissions.map((submission) =>
             present(submission, users, { feedback: staff, email: staff }),
         ),
     );
@@ -211,17 +216,17 @@ export const getCourseSubmissions = async (
         updatedAt: -1,
     });
     const users = await namesOf(
-        submissions.map((submission: any) => submission.userId),
+        submissions.map((submission) => submission.userId),
         ctx,
     );
-    const lessons: any[] = await LessonModel.find({
+    const lessons: Pick<Lesson, "lessonId" | "title">[] = await LessonModel.find({
         domain: ctx.subdomain._id,
         courseId: course.courseId,
         type: constants.activity,
     }).select("lessonId title");
     const titles = new Map(lessons.map((l) => [l.lessonId, l.title]));
     const presented = await Promise.all(
-        submissions.map(async (submission: any) => ({
+        submissions.map(async (submission) => ({
             ...(await present(submission, users, {
                 feedback: true,
                 email: true,
@@ -258,9 +263,9 @@ export const submitActivity = async ({
         const parsed = JSON.parse(filesJson);
         if (!Array.isArray(parsed)) throw new Error(responses.invalid_input);
         files = parsed
-            .filter((file: any) => file?.mediaId)
+            .filter((file: Partial<SubmissionFile>) => file?.mediaId)
             .slice(0, MAX_FILES)
-            .map((file: any) => ({
+            .map((file: Partial<SubmissionFile>) => ({
                 mediaId: String(file.mediaId),
                 originalFileName: file.originalFileName,
                 mimeType: file.mimeType,
@@ -280,7 +285,7 @@ export const submitActivity = async ({
         throw new Error("Please write something or attach a file.");
     }
 
-    const existing: any = await SubmissionModel.findOne({
+    const existing = await SubmissionModel.findOne({
         domain: ctx.subdomain._id,
         lessonId: lesson.lessonId,
         userId: ctx.user.userId,
@@ -302,7 +307,7 @@ export const submitActivity = async ({
         }
     }
 
-    let submission: any;
+    let submission: Submission;
     if (existing) {
         existing.text = body;
         existing.files = files;
@@ -327,7 +332,7 @@ export const submitActivity = async ({
         /* already complete, or not completable: not an error for the student */
     }
 
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId: lesson.courseId,
         domain: ctx.subdomain._id,
     });
@@ -363,7 +368,7 @@ export const addSubmissionFeedback = async ({
     ctx: GQLContext;
 }) => {
     checkIfAuthenticated(ctx);
-    const submission: any = await SubmissionModel.findOne({
+    const submission = await SubmissionModel.findOne({
         domain: ctx.subdomain._id,
         submissionId,
     });
@@ -391,7 +396,7 @@ export const addSubmissionFeedback = async ({
         });
     }
     if (status) {
-        submission.status = status;
+        submission.status = status as SubmissionStatus;
     }
     // Set the mark first: it is checked against the assessment, and a bad mark stops everything.
     if (mark !== undefined) {
@@ -405,7 +410,7 @@ export const addSubmissionFeedback = async ({
     }
     await submission.save();
 
-    const lesson: any = await LessonModel.findOne({
+    const lesson: Lesson | null = await LessonModel.findOne({
         lessonId: submission.lessonId,
         domain: ctx.subdomain._id,
     });
@@ -428,7 +433,7 @@ export const addSubmissionFeedback = async ({
 
 async function loadCourseAsManager(courseId: string, ctx: GQLContext) {
     checkIfAuthenticated(ctx);
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });
@@ -441,7 +446,7 @@ async function loadCourseAsManager(courseId: string, ctx: GQLContext) {
     return course;
 }
 
-async function mentorList(course: any, ctx: GQLContext) {
+async function mentorList(course: Pick<InternalCourse, "mentors">, ctx: GQLContext) {
     const users = await namesOf(course.mentors ?? [], ctx);
     return (course.mentors ?? []).map((userId: string) => ({
         userId,
@@ -461,7 +466,7 @@ export const addCourseMentor = async (
     ctx: GQLContext,
 ) => {
     const course = await loadCourseAsManager(courseId, ctx);
-    const user: any = await UserModel.findOne({
+    const user = await UserModel.findOne({
         domain: ctx.subdomain._id,
         email: (email ?? "").trim().toLowerCase(),
     });
@@ -491,7 +496,7 @@ export const removeCourseMentor = async (
 /** Whether the signed-in user can give feedback in a course (mentor or manager). */
 export const isCourseStaff = async (courseId: string, ctx: GQLContext) => {
     if (!ctx.user) return false;
-    const course: any = await CourseModel.findOne({
+    const course = await CourseModel.findOne({
         courseId,
         domain: ctx.subdomain._id,
     });

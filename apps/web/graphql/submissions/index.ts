@@ -1,3 +1,4 @@
+import type { GraphQLNullableType } from "graphql";
 import {
     GraphQLBoolean,
     GraphQLFloat,
@@ -19,7 +20,7 @@ import {
     submitActivity,
 } from "./logic";
 
-const required = (type: any) => new GraphQLNonNull(type);
+const required = <T extends GraphQLNullableType>(type: T) => new GraphQLNonNull(type);
 const list = new GraphQLList(GraphQLJSONObject);
 
 /**
@@ -31,13 +32,13 @@ export default {
         getMySubmission: {
             type: GraphQLJSONObject,
             args: { lessonId: { type: required(GraphQLString) } },
-            resolve: (_: any, { lessonId }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { lessonId }: { lessonId: string }, ctx: GQLContext) =>
                 getMySubmission(lessonId, ctx),
         },
         getActivitySubmissions: {
             type: list,
             args: { lessonId: { type: required(GraphQLString) } },
-            resolve: (_: any, { lessonId }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { lessonId }: { lessonId: string }, ctx: GQLContext) =>
                 getActivitySubmissions(lessonId, ctx),
         },
         getCourseSubmissions: {
@@ -46,19 +47,19 @@ export default {
                 courseId: { type: required(GraphQLString) },
                 status: { type: GraphQLString },
             },
-            resolve: (_: any, { courseId, status }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { courseId, status }: { courseId: string; status?: string }, ctx: GQLContext) =>
                 getCourseSubmissions(courseId, status, ctx),
         },
         getCourseMentors: {
             type: list,
             args: { courseId: { type: required(GraphQLString) } },
-            resolve: (_: any, { courseId }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { courseId }: { courseId: string }, ctx: GQLContext) =>
                 getCourseMentors(courseId, ctx),
         },
         isCourseStaff: {
             type: GraphQLBoolean,
             args: { courseId: { type: required(GraphQLString) } },
-            resolve: (_: any, { courseId }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { courseId }: { courseId: string }, ctx: GQLContext) =>
                 isCourseStaff(courseId, ctx),
         },
     },
@@ -71,7 +72,7 @@ export default {
                 // JSON text of [{ mediaId, originalFileName, mimeType, size }]
                 files: { type: GraphQLString },
             },
-            resolve: (_: any, { lessonId, text, files }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { lessonId, text, files }: { lessonId: string; text?: string; files?: string }, ctx: GQLContext) =>
                 submitActivity({ lessonId, text, filesJson: files, ctx }),
         },
         addSubmissionFeedback: {
@@ -85,8 +86,8 @@ export default {
                 mark: { type: GraphQLFloat },
             },
             resolve: (
-                _: any,
-                { submissionId, text, status, mark }: any,
+                _: unknown,
+                { submissionId, text, status, mark }: { submissionId: string; text?: string; status?: string; mark?: number | null },
                 ctx: GQLContext,
             ) =>
                 addSubmissionFeedback({
@@ -103,7 +104,7 @@ export default {
                 courseId: { type: required(GraphQLString) },
                 email: { type: required(GraphQLString) },
             },
-            resolve: (_: any, { courseId, email }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { courseId, email }: { courseId: string; email: string }, ctx: GQLContext) =>
                 addCourseMentor(courseId, email, ctx),
         },
         removeCourseMentor: {
@@ -112,7 +113,7 @@ export default {
                 courseId: { type: required(GraphQLString) },
                 userId: { type: required(GraphQLString) },
             },
-            resolve: (_: any, { courseId, userId }: any, ctx: GQLContext) =>
+            resolve: (_: unknown, { courseId, userId }: { courseId: string; userId: string }, ctx: GQLContext) =>
                 removeCourseMentor(courseId, userId, ctx),
         },
     },

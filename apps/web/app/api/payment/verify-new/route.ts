@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
         }
 
         // One invoice, or all those of a cart.
-        const invoices: any[] = await (InvoiceModel as any).find({
+        const invoices = await InvoiceModel.find({
             domain: domain._id,
             $or: [{ invoiceId: String(id) }, { cartId: String(id) }],
         });

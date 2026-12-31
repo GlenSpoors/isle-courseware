@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
         const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
         if (limited("ip:" + ip, 5) || limited("all", 200)) return answer(429, "Not sent", "There have been a lot of messages just now. Please try again later.", back);
 
-        const domain: any = await (DomainModel as any).findOne({ name: req.headers.get("domain") });
+        const domain = await DomainModel.findOne({ name: req.headers.get("domain") });
         if (!domain?.settings?.businessEmail && !domain?.email) return answer(503, "Not sent", "Messages cannot be received at the moment.", back);
         const page = oneLine(form.get("page"), 200);
         const pow = {

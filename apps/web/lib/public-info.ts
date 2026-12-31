@@ -76,7 +76,7 @@ export function summaryOf(doc: string | undefined, max = 200): string {
 /** Products on sale: all the listed ones, or the asked ones (unlisted ones only when asked for, as with their direct links). */
 export async function publicProducts(domain: any, ids: string[] | null) {
     if (ids && !ids.length) return [];
-    const courses: any[] = await (CourseModel as any)
+    const courses = await CourseModel
         .find({
             domain: domain._id,
             published: true,
@@ -85,7 +85,7 @@ export async function publicProducts(domain: any, ids: string[] | null) {
         })
         .sort({ title: 1 })
         .limit(MAX_LIST);
-    const plans: any[] = await (PaymentPlanModel as any).find({
+    const plans = await PaymentPlanModel.find({
         domain: domain._id,
         entityId: { $in: courses.map((c) => c.courseId) },
         entityType: Constants.MembershipEntityType.COURSE,
@@ -95,7 +95,12 @@ export async function publicProducts(domain: any, ids: string[] | null) {
         id: c.courseId,
         title: c.title,
         page: `/p/${c.pageId}`,
-        open: productPath(c),
+        open: productPath({
+            type: c.type,
+            kind: c.kind,
+            slug: c.slug,
+            courseId: c.courseId,
+        }),
         ...priceOf(
             c,
             plans.filter((p) => p.entityId === c.courseId),
@@ -107,7 +112,7 @@ export async function publicProducts(domain: any, ids: string[] | null) {
 /** Which of these products this person has. */
 export async function ownedAmong(domain: mongoose.Types.ObjectId, userId: string, ids: string[]): Promise<string[]> {
     if (!ids.length) return [];
-    const rows: any[] = await (MembershipModel as any).find({
+    const rows = await MembershipModel.find({
         domain,
         userId,
         entityId: { $in: ids },
@@ -137,7 +142,7 @@ const presentPost = (p: any) => ({
 export async function publicPosts(domain: mongoose.Types.ObjectId, count: number) {
     const wanted = Math.min(MAX_POSTS, Math.max(0, Math.floor(count) || 0));
     if (!wanted) return [];
-    const posts: any[] = await (CourseModel as any)
+    const posts = await CourseModel
         .find({ domain, ...PUBLIC_POST })
         .sort({ createdAt: -1 })
         .limit(wanted);
@@ -150,7 +155,7 @@ export async function publicPosts(domain: mongoose.Types.ObjectId, count: number
 /** One public post with its words (a TipTap document). The words of a limited post never leave: only its opening. */
 export async function publicPost(domain: mongoose.Types.ObjectId, id: string) {
     if (!/^[\w-]{1,64}$/.test(id)) return null;
-    const p: any = await (CourseModel as any).findOne({ domain, courseId: id, ...PUBLIC_POST });
+    const p = await CourseModel.findOne({ domain, courseId: id, ...PUBLIC_POST });
     if (!p) return null;
     let doc: unknown = { type: "doc", content: [] };
     try {

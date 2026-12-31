@@ -1,4 +1,9 @@
-import mongoose from "mongoose";
-import { UserSchema } from "@courselit/orm-models";
+import { InternalUser, UserSchema } from "@courselit/orm-models";
+import mongoose, { Model } from "mongoose";
 
-export default mongoose.models.User || mongoose.model("User", UserSchema);
+const UserModel =
+    (mongoose.models.User as Model<InternalUser> | undefined) ||
+    mongoose.model<InternalUser>("User", UserSchema);
+
+export type { InternalUser };
+export default UserModel;
